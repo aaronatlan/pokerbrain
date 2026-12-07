@@ -35,7 +35,7 @@ public final class Leak implements Comparable<Leak> {
 
     @Override
     public String toString() {
-        return String.format("[%s] %s : %.1f (cible: %.1f) — %s",
+        return String.format(pokerbrain.I18n.locale(), "[%s] %s : %.1f (cible: %.1f) — %s",
             severity.getLabel(), category, actual, target, message);
     }
     

@@ -144,7 +144,7 @@ public class ReplayController {
                     result.append("  ").append(ps.getName()).append(" : ")
                           .append(ps.getHoleCards().get(0)).append(' ')
                           .append(ps.getHoleCards().get(1))
-                          .append(won ? " ★" : "").append('\n');
+                          .append(won ? " (" + I18n.t("replay.winner") + ")" : "").append('\n');
                 }
             }
         } else {
@@ -161,9 +161,7 @@ public class ReplayController {
     }
 
     private static String describe(Action a) {
-        return a.getType().involvesMoney() && a.getAmount() > 0
-            ? a.getType() + " " + a.getAmount()
-            : a.getType().toString();
+        return GameController.formatAction(a);
     }
 
     private void showStep(int index) {

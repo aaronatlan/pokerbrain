@@ -80,7 +80,7 @@ public class MenuController {
                 String label = "#" + (i + 1) + " [" + dateStr + "] " + h.getActions().size() + " actions";
                 if (h.getHeroId() != null) {
                     int net = new pokerbrain.model.history.HandReplay(h).netResult(h.getHeroId());
-                    if (net != 0) label += String.format(" (%+d)", net);
+                    if (net != 0) label += String.format(pokerbrain.I18n.locale(), " (%+d)", net);
                 }
                 replayCombo.getItems().add(label);
             }
@@ -103,7 +103,6 @@ public class MenuController {
                 BotProfileFactory.createCallingStation(),
                 BotProfileFactory.createLooseAggressive()
             };
-        String[] names = {"Marcel", "Pédro", "Yamato", "Archibald","Leonard","Mehdi","Ivan"};
 
         //Joueur
         List<Player> players = new ArrayList<>();
@@ -113,7 +112,7 @@ public class MenuController {
         List<Bot> bots = new ArrayList<>();
         for (int i = 0; i < numBots; i++) {
             String id   = "bot-" + (i + 1);
-            String name = names[i % names.length] + (i >= 3 ? " " + (i/3 + 1) : "");
+            String name = I18n.t("game.botName", i + 1);
             BotProfile prof = profiles[i % profiles.length];
             players.add(new Player(id, name, stack));
             bots.add(new Bot(id, prof, AppContext.getEngine()));

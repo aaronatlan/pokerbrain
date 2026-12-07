@@ -86,6 +86,22 @@ What the curves show:
 - **The loss goes up while play improves.** The targets are the hand results, and as exploration decreases the agent plays bigger pots more deliberately, so the variance of the targets grows. The training loss is not a measure of play quality here; the arena is.
 - **The pool decides what is learned.** Adding two opponents fixed the weakness of run 1 at a cost against the bots it already beat. Results against fixed bots are an upper bound: none of them adapts back.
 
+## Push/fold under ICM
+
+In a tournament the chips a player wins are worth less than the chips they lose, because busting ends every chance of a prize. The Independent Chip Model (Malmuth-Harville) turns the stacks of the whole table into each player's expected share of the prize pool; the push/fold solver then uses those shares as payoffs instead of chips. The tournament game is not zero-sum (players outside the hand gain when someone busts), so each player minimizes regret on their own payoff and convergence is checked with the gain of a best response, which ends below 10⁻⁵ % of the prize pool in every spot below.
+
+Three players left, two paid (65 % and 35 %), the third player has folded. Stacks in big blinds, small blind first:
+
+| Stacks (SB, BB, other) | SB shoves | BB calls |
+|---|---|---|
+| Chip EV, 10 BB effective | 58.3 % | 37.3 % |
+| 10, 10, 10 | 80.1 % | 18.4 % |
+| 10, 10, 30 | 59.3 % | 29.6 % |
+| 30, 10, 10 | 100 % | 12.5 % |
+| 10, 30, 10 | 38.0 % | 18.3 % |
+
+On an even bubble the big blind calls with half as many hands as in chips, and the small blind exploits it by shoving 80 % of hands. A big stack covering a short one shoves everything, while a short stack facing a big stack that covers it shoves far tighter, since losing ends its tournament but not the other player's. With two players and winner-take-all the model is linear in chips and the solver returns the chip EV equilibrium exactly, which a test checks; another test checks the ICM computation against an enumeration of every finishing order.
+
 ## Performance
 
 JMH micro-benchmarks, Apple M5 Pro, JDK 21 (`mvn -Pbench verify`, results in `target/jmh.json`).
@@ -103,4 +119,4 @@ The single lookup uses two tables derived from the five-card table at startup. W
 
 The five-card lookup table itself (2.6 million entries) takes about 0.8 s to generate. It is now cached in `~/.pokerbrain/cache` with a CRC32 checksum and loads in a few milliseconds; a missing or corrupted file is regenerated.
 
-Test coverage (JaCoCo, `mvn verify`, report in `target/site/jacoco`): 62 % of lines overall, 80 to 96 % in the engine, solver, arena and hand history model. The JavaFX controllers are not covered by unit tests.
+Test coverage (JaCoCo, `mvn verify`, report in `target/site/jacoco`): 64 % of lines overall, 80 to 96 % in the engine, solver, arena and hand history model. The JavaFX controllers are not covered by unit tests.

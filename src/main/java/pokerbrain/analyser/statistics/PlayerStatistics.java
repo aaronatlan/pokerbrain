@@ -138,7 +138,7 @@ public class PlayerStatistics {
 
 	@Override
 	public String toString() {
-		return String.format("%s [%s] VPIP=%.0f%% PFR=%.0f%% 3B=%.0f%% AF=%.1f WTSD=%.0f%% WSD=%.0f%% BB/100=%.1f (%d mains)",
+		return String.format(pokerbrain.I18n.locale(), "%s [%s] VPIP=%.0f%% PFR=%.0f%% 3B=%.0f%% AF=%.1f WTSD=%.0f%% WSD=%.0f%% BB/100=%.1f (%d mains)",
 			this.playerName, getProfile(), getVPIP(), getPFR(), getThreeBet(), getAF(),
 			getWTSD(), getWSD(), getBBPer100(), this.handsPlayed);
 	}

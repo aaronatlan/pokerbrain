@@ -1,14 +1,18 @@
-﻿# PokerBrain
+# PokerBrain
 
-A Texas Hold'em trainer written in Java 21 and JavaFX, with a research lab on top of it. You play against bots, every hand is saved, and afterwards you can replay any hand step by step with a score and an explanation for each of your decisions, follow your results and leaks over time, or compute the equity of a hand against a range. Behind the app, a headless arena runs millions of hands between agents to evaluate them: a push/fold equilibrium solved by CFR+, an opponent-modeling agent, and a neural network trained by self-play.
+A Texas Hold'em trainer written in Java 21 and JavaFX, with a research lab on top of it. You play cash games or sit-and-go tournaments against bots, every hand is saved, and afterwards you can replay any hand step by step with a score and an explanation for each of your decisions, follow your results and leaks over time, or compute the equity of a hand against a range. Behind the app, a headless arena runs millions of hands between agents to evaluate them: a push/fold equilibrium solved by CFR+ in chips or under ICM, an opponent-modeling agent, and a neural network trained by self-play.
 
-The interface is in French.
+The interface is in English or French (Settings).
 
 ![Table](docs/screenshots/table.png)
 
 ## Features
 
-**Play against bots.** One to seven opponents with three styles (tight-aggressive, calling station, loose-aggressive), driven by preflop range charts and Monte Carlo equity after the flop. Blinds are 5/10 with 1,000-chip stacks. Your live equity against the players still in the hand is shown while you decide.
+**Play against bots.** One to seven opponents with three styles (tight-aggressive, calling station, loose-aggressive), driven by preflop range charts and Monte Carlo equity after the flop. In a cash game blinds are 5/10 with 100 big blinds; your live equity against the players still in the hand is shown while you decide.
+
+**Sit-and-go tournaments.** Everyone starts with the same stack, blinds rise every few hands, and the top places share the prize pool. The top bar shows the level, the players left and your current share of the prize pool under the Independent Chip Model, so you can see what a chip is really worth near the bubble.
+
+![Tournament](docs/screenshots/tournament.png)
 
 **Full No-Limit rules.** Minimum raises, incomplete all-in raises that don't reopen the action, side pots with several all-ins, uncalled bets returned, the big blind option, heads-up blinds, a button that skips busted players, and the board run out automatically when nobody can bet anymore.
 
@@ -25,6 +29,12 @@ The interface is in French.
 **Push/fold solver and quiz.** The heads-up push/fold equilibrium for any stack from 1 to 25 big blinds, shown as two 13×13 charts, and a quiz that deals random spots and scores each answer by the expected value it loses against the equilibrium.
 
 ![Push/fold solver](docs/screenshots/pushfold-quiz.png)
+
+**ICM push/fold.** The same spot at a tournament table: enter every stack and the payouts, and each outcome is valued as a share of the prize pool instead of chips. On a three-way bubble with 10 big blinds each and a 65/35 payout, the big blind calls 18 % of hands instead of 37 % in chips, and the small blind shoves 80 % instead of 58 % because it knows the call is tight.
+
+![ICM push/fold](docs/screenshots/pushfold-icm.png)
+
+**Settings.** Language, starting stacks, tournament level length, bot speed and the live equity display, saved in `~/.pokerbrain/settings.properties`.
 
 **Equity calculator.** Hero hand against an exact hand (exhaustive enumeration of every possible board) or against a range written in standard notation such as `TT+, AQs+, AKo, 22-55, A2s-A5s, KXs` (Monte Carlo).
 
@@ -43,7 +53,7 @@ mvn javafx:run
 Other commands:
 
 ```bash
-mvn test                                    # 107 tests
+mvn test                                    # 119 tests
 mvn verify                                  # tests and coverage report in target/site/jacoco
 mvn -Pbench verify                          # JMH benchmarks
 mvn javafx:jlink                            # self-contained runtime image in target/pokerbrain
@@ -100,7 +110,7 @@ mvn -q compile exec:java -Dexec.mainClass=pokerbrain.lab.HandSimulator \
 
 **Fast evaluation** (`simulator/`). Every five-card hand is ranked once in a 2,598,960-entry lookup table, cached on disk with a checksum. Two smaller tables are derived from it so that a seven-card hand is ranked in a single lookup: with seven cards a flush rules out quads and full houses, so a flush is ranked by the mask of its suited ranks alone, and any other hand by the multiset of its seven ranks (49,205 of them, in a hash table). This takes 10 ns per hand, against 63 ns for the best of the 21 five-card subsets and 5 µs for the readable evaluator; Monte Carlo equity got 4.2 times faster.
 
-**Solver** (`solver/`). A 169×169 preflop equity matrix computed by Monte Carlo (100,000 deals per pair, shipped as a resource), the CFR+ push/fold solver, and a fast range-against-range equity estimator.
+**Solver** (`solver/`). A 169×169 preflop equity matrix computed by Monte Carlo (100,000 deals per pair, shipped as a resource), the CFR+ push/fold solver, and a fast range-against-range equity estimator. The solver takes the payoff of each outcome as input, so the same code solves the chip game and the tournament game: `Icm` computes the Malmuth-Harville prize equities exactly by dynamic programming over the subsets of finished players, and each player then minimizes regret on their own prize equity (the tournament game is not zero-sum, so convergence is checked by how much a best response would gain, which falls below 10⁻⁵ % of the prize pool).
 
 **Learning** (`learn/`). A small multilayer perceptron with backpropagation, AdamW and save/load, checked against finite differences. Features, the discrete action set and the self-play trainer.
 
@@ -108,15 +118,17 @@ mvn -q compile exec:java -Dexec.mainClass=pokerbrain.lab.HandSimulator \
 
 **Analysis** (`analyser/`, `model/history/`). A saved hand only stores the actions, so `HandReplay` rebuilds the situation before each action (board, pot, amount to call, stack, opponents left, number of raises) from the recorded hand alone. The coaching, the statistics and the results analysis all read from it.
 
+**Interface** (`ui/`, `I18n`, `Settings`). JavaFX screens described in FXML, with every text in `messages_en.properties` and `messages_fr.properties`; a test checks that both files have the same keys and the same format arguments, and that every key used in the code exists.
+
 **Data** (`parser/`). The hand history writer and parser, a per-file cache so that only changed files are parsed again, the PokerStars importer (which checks that chips balance to the rake and skips hands it cannot represent), and the CSV export.
 
 ## Project layout
 
 ```
 src/main/java/pokerbrain/
-  engine/       rules, betting rounds, pots, hand ranking, exact and range equity
+  engine/       rules, betting rounds, pots, hand ranking, exact and range equity, tournaments
   simulator/    lookup tables and their disk cache, Monte Carlo
-  solver/       preflop equity matrix, push/fold CFR+ solver and quiz, range equity
+  solver/       preflop equity matrix, push/fold CFR+ solver (chips and ICM) and quiz, ICM, range equity
   lab/          headless arena, agents, hand simulator
   learn/        neural network, features, Deep Monte Carlo trainer
   bot/          bot profiles, range charts, decisions
@@ -125,8 +137,8 @@ src/main/java/pokerbrain/
   parser/       hand history format, history storage, PokerStars import, CSV export
   ui/           JavaFX controllers and views
 src/jmh/java/   JMH benchmarks (mvn -Pbench verify)
-src/test/java/  107 tests
+src/test/java/  119 tests
 docs/           experiments, training logs, screenshots
 ```
 
-The tests cover hand ranking (the fast evaluator is checked against the readable one and against subset enumeration on a million hands), betting rules and side pots, whole games played bot against bot with chip conservation, the solver's equilibrium and per-hand values, the arena, the opponent model, the neural network's gradients, the statistics, the history cache, the importer and the CSV export.
+The tests cover hand ranking (the fast evaluator is checked against the readable one and against subset enumeration on a million hands), betting rules and side pots, whole games played bot against bot with chip conservation, the solver's equilibrium and per-hand values, ICM against a brute-force enumeration of finishing orders and the bubble effect on the push/fold ranges, complete sit-and-go tournaments played to the last player, the arena, the opponent model, the neural network's gradients, the statistics, the history cache, the importer, the CSV export, the settings file and the two languages.

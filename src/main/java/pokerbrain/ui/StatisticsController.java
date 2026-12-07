@@ -121,8 +121,8 @@ public class StatisticsController {
             positionGrid.add(cell(Integer.toString(r.hands()), "white", false), 1, row);
             positionGrid.add(cell(I18n.t("common.percent0", r.vpip()), "white", false), 2, row);
             positionGrid.add(cell(I18n.t("common.percent0", r.pfr()), "white", false), 3, row);
-            positionGrid.add(cell(Double.isNaN(wr.ci95()) ? String.format("%+.0f", wr.bbPer100())
-                : String.format("%+.0f ± %.0f", wr.bbPer100(), wr.ci95()), color, false), 4, row);
+            positionGrid.add(cell(Double.isNaN(wr.ci95()) ? String.format(pokerbrain.I18n.locale(), "%+.0f", wr.bbPer100())
+                : String.format(pokerbrain.I18n.locale(), "%+.0f ± %.0f", wr.bbPer100(), wr.ci95()), color, false), 4, row);
             row++;
         }
     }
@@ -141,6 +141,11 @@ public class StatisticsController {
         chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter(I18n.t("stats.import.filter"), "*.txt"));
         List<File> files = chooser.showOpenMultipleDialog(curveContainer.getScene().getWindow());
         if (files == null || files.isEmpty()) return;
+        importFiles(files);
+    }
+
+    /** Importe des fichiers PokerStars dans l'historique, puis rafraîchit l'écran. */
+    public void importFiles(List<File> files) {
         java.util.Set<String> known = new java.util.HashSet<>();
         for (Hand h : SessionData.getAllHands()) known.add(h.getHandId());
         int added = 0, duplicates = 0, skipped = 0;
@@ -209,7 +214,7 @@ public class StatisticsController {
         List<Leak> leaks = LeakDetector.detect(stats);
         for (Leak leak : leaks) {
             addLeak(leak.getSeverity() != LeakSeverity.INFO,
-                    leak.getCategory() + " — " + leak.getSeverity().getLabel(),
+                    leak.getCategory() + " · " + leak.getSeverity().getLabel(),
                     leak.getMessage() + "\n" + leak.getSuggestion());
         }
         if (leaks.isEmpty()) {
@@ -225,13 +230,13 @@ public class StatisticsController {
         threeBetLabel.setText(I18n.t("common.percent0", threeBet));
         wtsdLabel.setText(I18n.t("common.percent0", wtsd));
         wsdLabel.setText(I18n.t("common.percent0", wsd));
-        bbPer100Label.setText(String.format("%+.1f", bbPer100));
+        bbPer100Label.setText(String.format(pokerbrain.I18n.locale(), "%+.1f", bbPer100));
         // BB/100 en vert si positif, rouge si négatif
         bbPer100Label.setStyle("-fx-text-fill: " + (bbPer100 >= 0 ? "#2ecc71" : "#e74c3c")
                 + "; -fx-font-size: 24px; -fx-font-weight: bold;");
 
         handsPlayedLabel.setText(String.valueOf(handsPlayed));
-        totalGainLabel.setText(String.format("%+.1f BB", totalGain));
+        totalGainLabel.setText(String.format(pokerbrain.I18n.locale(), "%+.1f BB", totalGain));
         totalGainLabel.setStyle("-fx-text-fill: " + (totalGain >= 0 ? "#2ecc71" : "#e74c3c") + "; -fx-font-size: 12px; -fx-font-weight: bold;");
 
         var chartData = new LinkedHashMap<String, Double>();
@@ -244,7 +249,7 @@ public class StatisticsController {
     public void addLeak(boolean warning, String title, String description) {
         String color = warning ? "#e67e22" : "#2ecc71";
 
-        Label titleLabel = new Label((warning ? "⚠" : "✓") + "  " + title);
+        Label titleLabel = new Label(title);
         titleLabel.setStyle("-fx-text-fill: " + color + "; -fx-font-size: 13px; -fx-font-weight: bold;");
 
         Label descLabel = new Label(description);

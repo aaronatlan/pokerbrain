@@ -29,6 +29,8 @@ public class MainApp extends Application {
     }
 
     public static <T> T switchScene(String fxmlPath) throws IOException {
+        // Graphiques et champs numériques de JavaFX suivent la langue choisie (10,000 ou 10 000)
+        java.util.Locale.setDefault(I18n.locale());
         FXMLLoader loader = new FXMLLoader(
             MainApp.class.getResource("/pokerbrain/ui/" + fxmlPath), I18n.bundle()
         );

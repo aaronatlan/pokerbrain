@@ -573,7 +573,7 @@ public class GameController {
         );
     }
 
-    private String formatAction(Action action) {
+    static String formatAction(Action action) {
         return switch (action.getType()) {
             case FOLD   -> I18n.t("action.fold");
             case CHECK  -> I18n.t("action.check");

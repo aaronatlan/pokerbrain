@@ -16,7 +16,7 @@
     <top>
         <VBox alignment="CENTER">
             <padding><Insets top="40" bottom="20"/></padding>
-            <Label text="♠ PokerBrain ♥"
+            <Label text="PokerBrain"
                    style="-fx-font-size: 52px; -fx-font-weight: bold; -fx-text-fill: #d4af37;"/>
             <Label text="%menu.tagline"
                    style="-fx-font-size: 16px; -fx-text-fill: #a09070; -fx-font-style: italic;"/>

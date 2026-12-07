@@ -112,7 +112,7 @@ public class ActionAdvice {
     //ToString
     @Override
     public String toString() {
-        return String.format("[%s] %s — Joué: %s | Optimal: %s | Score: %d/100 — %s",
+        return String.format(pokerbrain.I18n.locale(), "[%s] %s — Joué: %s | Optimal: %s | Score: %d/100 — %s",
             round, playerName, played, recommended, score, reasoning);
     }
     

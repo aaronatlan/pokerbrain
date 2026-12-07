@@ -195,9 +195,9 @@ public class HandAnalyser {
 		double callEVinBB = PotOddsCalculator.callEV(equity, pot, callAmount) / Math.max(1, bigBlind);
 		builder.potOdds(breakEven);
 
-		String eqStr = String.format("%.0f%%", equity * 100);
-		String beStr = String.format("%.0f%%", breakEven * 100);
-		String evStr = String.format("%+.1f BB", callEVinBB);
+		String eqStr = String.format(pokerbrain.I18n.locale(), "%.0f%%", equity * 100);
+		String beStr = String.format(pokerbrain.I18n.locale(), "%.0f%%", breakEven * 100);
+		String evStr = String.format(pokerbrain.I18n.locale(), "%+.1f BB", callEVinBB);
 		boolean aggressive = played == ActionType.RAISE || played == ActionType.ALL_IN;
 
 		if (equity >= VALUE_THRESHOLD && !canRaise) {
@@ -243,7 +243,7 @@ public class HandAnalyser {
 	 * Personne n'a misé : check ou mise.
 	 */
 	private ActionAdvice analyseNoBet(ActionAdvice.Builder builder, ActionType played, double equity) {
-		String eqStr = String.format("%.0f%%", equity * 100);
+		String eqStr = String.format(pokerbrain.I18n.locale(), "%.0f%%", equity * 100);
 		boolean bet = played == ActionType.BET || played == ActionType.RAISE || played == ActionType.ALL_IN;
 
 		if (equity >= VALUE_THRESHOLD) {
