@@ -133,6 +133,11 @@
                             style="-fx-background-color: #1a4a2e; -fx-text-fill: white;
                                    -fx-border-color: #2a7a4e; -fx-border-radius: 5px;
                                    -fx-background-radius: 5px; -fx-font-size: 12px;"/>
+                    <Button text="Importer PokerStars" onAction="#onImportPokerStars"
+                            prefHeight="36" maxWidth="Infinity"
+                            style="-fx-background-color: #1a4a2e; -fx-text-fill: white;
+                                   -fx-border-color: #2a7a4e; -fx-border-radius: 5px;
+                                   -fx-background-radius: 5px; -fx-font-size: 12px;"/>
                     <Label fx:id="exportLabel" wrapText="true"
                            style="-fx-text-fill: #7fcf9f; -fx-font-size: 11px;"/>
                 </VBox>

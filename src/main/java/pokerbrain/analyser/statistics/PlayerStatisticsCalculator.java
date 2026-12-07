@@ -30,7 +30,9 @@ public class PlayerStatisticsCalculator {
 		int aggressiveCount = 0, callCount = 0, sawFlop = 0;
 		int wentToShowdown = 0, wonAtShowdown = 0;
 		int threeBetOpp = 0, threeBetCount = 0;
-		int net = 0;
+		// Résultat ramené à la grosse blinde de référence : des mains à des limites différentes
+		// (cash en centimes, tournoi en jetons) restent comparables en BB
+		double net = 0;
 
 		for (Hand hand : hands) {
 			Optional<PlayerState> me = hand.getInitialStates().stream()
@@ -74,7 +76,8 @@ public class PlayerStatisticsCalculator {
 			if (sawTheFlop) sawFlop++;
 
 			int result = replay.netResult(playerId);
-			net += result;
+			int handBB = hand.getBigBlind() > 0 ? hand.getBigBlind() : bigBlind;
+			net += result * (double) bigBlind / handBB;
 
 			if (!replay.hasFolded(playerId) && replay.wentToShowdown()) {
 				wentToShowdown++;
@@ -84,6 +87,6 @@ public class PlayerStatisticsCalculator {
 
 		return new PlayerStatistics(playerId, playerName, handsPlayed, vpipCount, pfrCount,
 			callCount, aggressiveCount, sawFlop, wentToShowdown, wonAtShowdown,
-			threeBetOpp, threeBetCount, net, bigBlind);
+			threeBetOpp, threeBetCount, (int) Math.round(net), bigBlind);
 	}
 }

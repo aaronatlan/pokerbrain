@@ -1,0 +1,93 @@
+PokerStars Hand #250000000001:  Hold'em No Limit ($0.05/$0.10 USD) - 2026/03/14 21:15:30 ET
+Table 'Alcyone II' 6-max Seat #1 is the button
+Seat 1: Alice ($10 in chips)
+Seat 2: Bob ($10.50 in chips)
+Seat 3: Hero Name ($10 in chips)
+Seat 4: Dave ($12.30 in chips)
+Seat 5: Eve ($8 in chips)
+Seat 6: Frank ($10 in chips)
+Bob: posts small blind $0.05
+Hero Name: posts big blind $0.10
+*** HOLE CARDS ***
+Dealt to Hero Name [Ah Kd]
+Dave: folds
+Eve: raises $0.20 to $0.30
+Frank: folds
+Alice: folds
+Bob: folds
+Hero Name: calls $0.20
+*** FLOP *** [2c 7d Th]
+Hero Name: checks
+Eve: bets $0.40
+Hero Name: raises $0.80 to $1.20
+Eve: folds
+Uncalled bet ($0.80) returned to Hero Name
+Hero Name collected $1.38 from pot
+Hero Name: doesn't show hand
+*** SUMMARY ***
+Total pot $1.45 | Rake $0.07
+Board [2c 7d Th]
+Seat 1: Alice (button) folded before Flop (didn't bet)
+Seat 2: Bob (small blind) folded before Flop
+Seat 3: Hero Name (big blind) collected ($1.38)
+Seat 4: Dave folded before Flop (didn't bet)
+Seat 5: Eve folded on the Flop
+Seat 6: Frank folded before Flop (didn't bet)
+
+
+
+PokerStars Hand #250000000002: Tournament #3000000001, $1.00+$0.10 USD Hold'em No Limit - Level III (25/50) - 2026/03/14 22:00:00 ET
+Table '3000000001 1' 9-max Seat #2 is the button
+Seat 2: Hero Name (1500 in chips)
+Seat 7: Villain (2000 in chips)
+Hero Name: posts the ante 5
+Villain: posts the ante 5
+Hero Name: posts small blind 25
+Villain: posts big blind 50
+*** HOLE CARDS ***
+Dealt to Hero Name [Qs Qh]
+Hero Name: raises 1445 to 1495 and is all-in
+Villain: calls 1445
+*** FLOP *** [2c 7d Th]
+*** TURN *** [2c 7d Th] [4s]
+*** RIVER *** [2c 7d Th 4s] [Kc]
+*** SHOW DOWN ***
+Hero Name: shows [Qs Qh] (a pair of Queens)
+Villain: shows [Ac Jd] (high card Ace)
+Hero Name collected 3000 from pot
+*** SUMMARY ***
+Total pot 3000 | Rake 0
+Board [2c 7d Th 4s Kc]
+Seat 2: Hero Name (button) (small blind) showed [Qs Qh] and won (3000) with a pair of Queens
+Seat 7: Villain (big blind) showed [Ac Jd] and lost with high card Ace
+
+PokerStars Hand #250000000003:  Hold'em No Limit ($0.05/$0.10 USD) - 2026/03/14 21:20:00 ET
+Table 'Alcyone II' 6-max Seat #2 is the button
+Seat 1: Alice ($10 in chips)
+Seat 2: Bob ($10.45 in chips)
+Seat 3: Hero Name ($10.68 in chips)
+Seat 4: Carol ($10 in chips)
+Hero Name: posts small blind $0.05
+Alice: posts big blind $0.10
+Carol: posts small & big blinds $0.15
+*** HOLE CARDS ***
+Dealt to Hero Name [7c 2d]
+Carol: checks
+Bob: folds
+Hero Name: folds
+Alice: checks
+*** SUMMARY ***
+Total pot $0.30 | Rake $0
+
+PokerStars Hand #250000000004:  Hold'em No Limit ($0.05/$0.10 USD) - 2026/03/14 21:21:00 ET
+Table 'Alcyone II' 6-max Seat #3 is the button
+Seat 1: Alice ($10 in chips)
+Seat 2: Bob ($10.45 in chips)
+Bob: posts small blind $0.05
+Alice: posts big blind $0.10
+*** HOLE CARDS ***
+Bob: folds
+Uncalled bet ($0.05) returned to Alice
+Alice collected $0.10 from pot
+*** SUMMARY ***
+Total pot $0.10 | Rake $0

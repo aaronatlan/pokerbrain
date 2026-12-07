@@ -7,6 +7,8 @@ import javafx.scene.chart.NumberAxis;
 import javafx.scene.chart.XYChart;
 import javafx.scene.layout.GridPane;
 import javafx.stage.DirectoryChooser;
+import javafx.stage.FileChooser;
+import pokerbrain.parser.PokerStarsImporter;
 import pokerbrain.analyser.statistics.ResultsAnalysis;
 import pokerbrain.parser.HandExporter;
 
@@ -128,6 +130,37 @@ public class StatisticsController {
         Label l = new Label(text);
         l.setStyle("-fx-text-fill: " + color + "; -fx-font-size: 12px;" + (bold ? " -fx-font-weight: bold;" : ""));
         return l;
+    }
+
+    // Import d'historiques PokerStars : les mains déjà présentes (même identifiant) sont ignorées
+    @FXML
+    private void onImportPokerStars() {
+        FileChooser chooser = new FileChooser();
+        chooser.setTitle("Historiques PokerStars");
+        chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("Historiques (*.txt)", "*.txt"));
+        List<File> files = chooser.showOpenMultipleDialog(curveContainer.getScene().getWindow());
+        if (files == null || files.isEmpty()) return;
+        java.util.Set<String> known = new java.util.HashSet<>();
+        for (Hand h : SessionData.getAllHands()) known.add(h.getHandId());
+        int added = 0, duplicates = 0, skipped = 0;
+        for (File f : files) {
+            try {
+                PokerStarsImporter.Result r = PokerStarsImporter.importFile(f.toPath());
+                skipped += r.skipped();
+                for (Hand h : r.hands()) {
+                    if (!known.add(h.getHandId())) { duplicates++; continue; }
+                    SessionData.getHistoryManager().saveHand(h);
+                    added++;
+                }
+            } catch (IOException e) {
+                exportLabel.setText("Lecture impossible : " + f.getName());
+                return;
+            }
+        }
+        exportLabel.setText(added + " mains importées" + (duplicates > 0 ? ", " + duplicates + " déjà présentes" : "")
+            + (skipped > 0 ? ", " + skipped + " ignorées (hors Hold'em No Limit ou incomplètes)" : ""));
+        clearLeaks();
+        loadFromHistory();
     }
 
     @FXML
