@@ -45,7 +45,7 @@ public final class EquityCalculator {
             int cmp = eval(hFull).compareTo(eval(vFull));
             if (cmp > 0) return new double[]{100.0, 0.0, 0.0};
             if (cmp < 0) return new double[]{0.0, 100.0, 0.0};
-            return new double[]{50.0, 50.0, 100.0};
+            return new double[]{0.0, 0.0, 100.0};
         }
 
         // 3. Enumération parallélisée sur le premier indice

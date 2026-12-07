@@ -93,18 +93,26 @@ public class FastHandEvaluator {
                 flushBuf[n++] = idx[i];
             }
         }
-        // Tri insertion décroissant par rankIndex (idx/4 = rankIndex)
+        // Tri croissant des indices (même couleur : ordre des indices = ordre des rangs)
         for (int i = 1; i < n; i++) {
-            int key = flushBuf[i], keyR = key / 4, j = i - 1;
-            while (j >= 0 && flushBuf[j] / 4 < keyR) { flushBuf[j+1] = flushBuf[j]; j--; }
+            int key = flushBuf[i], j = i - 1;
+            while (j >= 0 && flushBuf[j] > key) { flushBuf[j+1] = flushBuf[j]; j--; }
             flushBuf[j+1] = key;
         }
-        // Les 5 premiers sont les meilleurs rangs — les trier croissants pour l'index
-        int a = flushBuf[0], b = flushBuf[1], c = flushBuf[2],
-            d = flushBuf[3], e = flushBuf[4];
-        sort5InPlace(comboBuf, a, b, c, d, e);
-        return table[LookupTableGenerator.combinatorialIndex(
-            comboBuf[0], comboBuf[1], comboBuf[2], comboBuf[3], comboBuf[4])];
+        // Avec 6 ou 7 cartes de la couleur, les 5 plus hautes ne suffisent pas :
+        // une quinte flush plus basse peut exister (ex. 9-8-7-6-5 + K). On teste
+        // toutes les combinaisons de 5 cartes de la couleur (au plus 21).
+        int best = 0;
+        for (int a = 0; a < n - 4; a++)
+            for (int b = a + 1; b < n - 3; b++)
+                for (int c = b + 1; c < n - 2; c++)
+                    for (int d = c + 1; d < n - 1; d++)
+                        for (int e = d + 1; e < n; e++) {
+                            int v = table[LookupTableGenerator.combinatorialIndex(
+                                flushBuf[a], flushBuf[b], flushBuf[c], flushBuf[d], flushBuf[e])];
+                            if (v > best) best = v;
+                        }
+        return best;
     }
     
     private int evaluateNonFlush7(int[] idx) {

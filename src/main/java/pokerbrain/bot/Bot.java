@@ -64,13 +64,28 @@ public class Bot {
         this.rng = new Random();
     }
 
+    // Relance minimale légale (montant total) pour la décision en cours
+    private int minRaiseTo;
+
     //Point d'entrée : retourne l'action que le bot décide de jouer.
     public Action decide(BettingRound round, Player me, List<Card> board,
                          int totalPot, int currentBetLevel, int bigBlind,
                          List<ActionType> validActions, int nbAdversaires) {
+        return decide(round, me, board, totalPot, currentBetLevel, bigBlind, validActions,
+                      nbAdversaires, currentBetLevel + bigBlind);
+    }
+
+    /**
+     * Point d'entrée complet.
+     * @param minRaiseTo relance minimale légale (total à atteindre), voir PokerGame.getMinRaiseTo()
+     */
+    public synchronized Action decide(BettingRound round, Player me, List<Card> board,
+                         int totalPot, int currentBetLevel, int bigBlind,
+                         List<ActionType> validActions, int nbAdversaires, int minRaiseTo) {
         if (validActions == null || validActions.isEmpty()) {
             throw new IllegalArgumentException("Aucune action valide");
         }
+        this.minRaiseTo = minRaiseTo;
 
         if (round == BettingRound.PREFLOP) {
             return decidePreflopFromHeatmap(me, currentBetLevel, bigBlind, round, validActions);
@@ -102,39 +117,26 @@ public class Bot {
                 return buildAction(me, ActionType.FOLD, valid, 0, round);
 
             case CALL:
-                // La main est correcte 6> CALL si quelqu'un a misé, CHECK sinon
-                if (valid.contains(ActionType.CALL)) {
-                    return buildAction(me, ActionType.CALL, valid, 0, round);
-                }
+                // Main correcte : CHECK si c'est gratuit, sinon CALL (tapis si le call coûte tout)
                 if (valid.contains(ActionType.CHECK)) {
                     return buildAction(me, ActionType.CHECK, valid, 0, round);
                 }
-                return buildAction(me, ActionType.FOLD, valid, 0, round);
+                return buildAction(me, ActionType.CALL, valid, 0, round);
 
             case RAISE:
                 boolean facingRaise = currentBetLevel > bigBlind;
 
                 if (!facingRaise) {
-                    // Personne n'a relancé -> open raise
+                    // Personne n'a relancé -> open raise (relance de l'option en BB)
                     int openSize = (int)(bigBlind * profile.getOpenRaiseMultiplier());
-                    if (valid.contains(ActionType.RAISE)) {
-                        return buildAction(me, ActionType.RAISE, valid, openSize, round);
-                    }
-                    if (valid.contains(ActionType.BET)) {
-                        return buildAction(me, ActionType.BET, valid, openSize, round);
-                    }
-                } else {
-                    // Facing un raise -> 3-bet si main premium, sinon call
-                    if (isPremium(c1.getRank(), c2.getRank(), isSuited)) {
-                        int threeBetSize = currentBetLevel * 3;
-                        if (valid.contains(ActionType.RAISE)) {
-                            return buildAction(me, ActionType.RAISE, valid, threeBetSize, round);
-                        }
-                    }
-                    // Main RAISE non premium face à un raise -> call
-                    if (valid.contains(ActionType.CALL)) {
-                        return buildAction(me, ActionType.CALL, valid, 0, round);
-                    }
+                    return buildAction(me, ActionType.RAISE, valid, openSize, round);
+                }
+                // Face à une relance -> 3-bet si main premium, sinon call
+                if (isPremium(c1.getRank(), c2.getRank(), isSuited)) {
+                    return buildAction(me, ActionType.RAISE, valid, currentBetLevel * 3, round);
+                }
+                if (valid.contains(ActionType.CALL) || valid.contains(ActionType.ALL_IN)) {
+                    return buildAction(me, ActionType.CALL, valid, 0, round);
                 }
                 // Fallback : CHECK ou FOLD
                 if (valid.contains(ActionType.CHECK)) {
@@ -169,11 +171,12 @@ public class Bot {
             barrelFactor = RIVER_BARREL_FACTOR;
         }
 
-        boolean facingBet = currentBetLevel > 0 && valid.contains(ActionType.CALL);
+        // Face à une mise dès qu'il y a quelque chose à payer (même si payer = tapis)
+        boolean facingBet = currentBetLevel > me.getCurrentBet();
 
         if (facingBet) {
             //analyse des pots odds
-            int callAmount = Math.max(1, currentBetLevel - me.getCurrentBet());
+            int callAmount = Math.max(1, Math.min(currentBetLevel - me.getCurrentBet(), me.getStack()));
             double breakEven = PotOddsCalculator.breakEvenEquity(totalPot, callAmount);
 
             if (equity >= VALUE_BET_THRESHOLD && valid.contains(ActionType.RAISE)) {
@@ -259,25 +262,39 @@ public class Bot {
                                 BettingRound round) {
         // Si l'action voulue est directement disponible
         if (valid.contains(wanted)) {
-            if (wanted.involvesMoney()) {
-                // Borner le montant au stack
-                int effectiveAmount = Math.min(amount, me.getStack());
-                if (effectiveAmount <= 0) {
-                    effectiveAmount = 1;
+            switch (wanted) {
+                case CALL:
+                    return new Action(me, ActionType.CALL, Math.max(1, Math.min(amount, me.getStack())), round);
+                case BET:
+                case RAISE: {
+                    // RAISE : montant total à atteindre, jamais sous le minimum légal
+                    int target = wanted == ActionType.RAISE ? Math.max(amount, this.minRaiseTo) : amount;
+                    // BET : montant ajouté, au moins 1
+                    target = Math.max(1, target);
+                    int maxTotal = wanted == ActionType.RAISE ? me.getStack() + me.getCurrentBet() : me.getStack();
+                    if (target >= maxTotal && valid.contains(ActionType.ALL_IN)) {
+                        return new Action(me, ActionType.ALL_IN, me.getStack(), round);
+                    }
+                    return new Action(me, wanted, Math.min(target, maxTotal), round);
                 }
-
-                // Si le montant dépasse le stack → ALL_IN
-                if (amount >= me.getStack() && valid.contains(ActionType.ALL_IN)) {
+                case ALL_IN:
                     return new Action(me, ActionType.ALL_IN, me.getStack(), round);
-                }
-                return new Action(me, wanted, effectiveAmount, round);
+                default:
+                    return new Action(me, wanted, round);
             }
-            return new Action(me, wanted, round);
         }
 
         // Cascade de fallback
+        // Payer quand le call coûte tout le tapis : on fait tapis
+        if (wanted == ActionType.CALL && valid.contains(ActionType.ALL_IN)) {
+            return new Action(me, ActionType.ALL_IN, me.getStack(), round);
+        }
         if (wanted == ActionType.RAISE && valid.contains(ActionType.CALL)) {
             return buildAction(me, ActionType.CALL, valid, 0, round);
+        }
+        // Relance voulue mais pas assez de jetons pour une relance complète : tapis
+        if (wanted == ActionType.RAISE && valid.contains(ActionType.ALL_IN)) {
+            return new Action(me, ActionType.ALL_IN, me.getStack(), round);
         }
         if (wanted == ActionType.BET && valid.contains(ActionType.CHECK)) {
             return new Action(me, ActionType.CHECK, round);
