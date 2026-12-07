@@ -129,7 +129,7 @@ public final class PreflopEquity {
         int n = HandClass.COUNT;
         double[][] eq = new double[n][n];
         IntStream.range(0, n).parallel().forEach(i -> {
-            // FastHandEvaluator a des tampons internes : une instance par tâche
+            // Une instance par tâche (les tables dérivées sont partagées)
             FastHandEvaluator eval = new FastHandEvaluator(lookupTable);
             SplittableRandom rng = new SplittableRandom(seed * 7919 + i);
             int[] enc1 = new int[7], idx1 = new int[7], enc2 = new int[7], idx2 = new int[7];

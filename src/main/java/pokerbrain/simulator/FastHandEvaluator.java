@@ -1,108 +1,152 @@
 package pokerbrain.simulator;
 
-/*
- * Evaluateur des mains sans allocations
- * 
- * -> une insatnce par thread: 
- * 				FastHandEvaluator eval = new FastHandEvaluator(table);
- *   			int value = eval.evaluate7(encodedCards, cardIndices);
- *   
- */
+import java.util.Arrays;
+import java.util.Map;
+import java.util.WeakHashMap;
 
-/** Non thread-safe (tampons internes) : une instance par thread. */
+/**
+ * Évaluation d'une main de 7 cartes en une seule lecture de table, sans allocation.
+ *
+ * Deux tables dérivées de la lookup table des mains de 5 cartes, construites une fois :
+ * <ul>
+ *   <li>couleur : avec 7 cartes, une couleur exclut carré et full (il ne reste que 2 cartes
+ *       hors couleur), donc la meilleure main ne dépend que des rangs de la couleur.
+ *       Table indexée par ce masque de 13 bits (8 192 entrées).</li>
+ *   <li>sans couleur : la valeur ne dépend que du multiensemble des 7 rangs.
+ *       Il y en a 49 205 ; la clé est la somme des 5^rang (unique car chaque rang
+ *       apparaît au plus 4 fois) et la table est un hachage ouvert de 2^17 cases.</li>
+ * </ul>
+ * Les deux tables sont remplies avec l'ancienne méthode (meilleure des 21 sous-mains de
+ * 5 cartes), conservée dans {@link #evaluate7BySubsets} comme référence pour les tests :
+ * les valeurs sont donc exactement les mêmes, seule la vitesse change.
+ *
+ * Sans état mutable après construction : une instance peut être partagée entre threads.
+ */
 public class FastHandEvaluator {
-	
-	private final int[] table;
-	
-	// Buffers internes — alloués UNE FOIS à la construction, réutilisés
-    private final int[] flushBuf  = new int[7]; // indices des cartes flush
-    private final int[] comboBuf  = new int[5]; // combo courante de 5 indices
-    private final int[] sortBuf = new int[7]; //buffer non flush
-    
- // Patterns de suites sur 13 bits de rankBitmask (bit 0 = TWO, bit 12 = ACE)
-    private static final int[] STRAIGHT_MASKS = {
-        0b1_1111_0000_0000, // A-K-Q-J-T
-        0b0_1111_1000_0000, // K-Q-J-T-9
-        0b0_0111_1100_0000, // Q-J-T-9-8
-        0b0_0011_1110_0000, // J-T-9-8-7
-        0b0_0001_1111_0000, // T-9-8-7-6
-        0b0_0000_1111_1000, // 9-8-7-6-5
-        0b0_0000_0111_1100, // 8-7-6-5-4
-        0b0_0000_0011_1110, // 7-6-5-4-3
-        0b0_0000_0001_1111, // 6-5-4-3-2
-        0b1_0000_0000_1111, // A-5-4-3-2 
-    };
-    
-    //Constructeur
+
+    private static final int[] POW5 = new int[13];
+    static {
+        POW5[0] = 1;
+        for (int r = 1; r < 13; r++) POW5[r] = POW5[r - 1] * 5;
+    }
+
+    private static final int HASH_BITS = 17;
+    private static final int HASH_MASK = (1 << HASH_BITS) - 1;
+
+    /** Tables dérivées, partagées par toutes les instances qui utilisent la même lookup table. */
+    private record Derived(int[] flush, int[] keys, int[] values) {}
+
+    private static final Map<int[], Derived> CACHE = new WeakHashMap<>();
+
+    private final int[] table;
+    private final int[] flush;
+    private final int[] keys;
+    private final int[] values;
+
     public FastHandEvaluator(int[] lookupTable) {
         if (lookupTable == null || lookupTable.length != LookupTableGenerator.TABLE_SIZE)
             throw new IllegalArgumentException(
                 "Lookup table invalide : taille attendue " + LookupTableGenerator.TABLE_SIZE);
         this.table = lookupTable;
+        Derived d;
+        synchronized (CACHE) {
+            d = CACHE.computeIfAbsent(lookupTable, FastHandEvaluator::derive);
+        }
+        this.flush = d.flush;
+        this.keys = d.keys;
+        this.values = d.values;
     }
-    
-    //Évalue la meilleure main de 5 parmi 7 cartes
+
+    /**
+     * Valeur de la meilleure main de 5 cartes parmi 7 (plus grand = meilleur).
+     *
+     * @param enc encodage CactusKev des cartes (gardé pour compatibilité, non utilisé)
+     * @param idx index des cartes, rang * 4 + couleur
+     */
     public int evaluate7(int[] enc, int[] idx) {
-        int flushSuit = detectFlushSuit(enc);
-        if (flushSuit != 0) {
-        	return evaluateFlush7(enc, idx, flushSuit);
-        } else {
-        	return evaluateNonFlush7(idx);
-        }
+        return evaluate7(idx);
     }
-    
-    //Detetction du flush
-    private static int detectFlushSuit(int[] enc) {
-        int cC = 0; 
-        int cD = 0; 
-        int cH = 0;
-        int cS = 0;
+
+    public int evaluate7(int[] idx) {
+        int c0 = 0, c1 = 0, c2 = 0, c3 = 0, key = 0;
         for (int i = 0; i < 7; i++) {
-            int s = enc[i] & CardPrimitiveBridge.MASK_SUIT;
-            if(s == CardPrimitiveBridge.SUIT_CLUBS) {
-            	cC++;
+            int card = idx[i];
+            switch (card & 3) {
+                case 0 -> c0++;
+                case 1 -> c1++;
+                case 2 -> c2++;
+                default -> c3++;
             }
-            else if (s == CardPrimitiveBridge.SUIT_DIAMONDS){
-            	cD++;
+            key += POW5[card >>> 2];
+        }
+        int suit = c0 >= 5 ? 0 : c1 >= 5 ? 1 : c2 >= 5 ? 2 : c3 >= 5 ? 3 : -1;
+        if (suit >= 0) {
+            int mask = 0;
+            for (int i = 0; i < 7; i++) {
+                if ((idx[i] & 3) == suit) mask |= 1 << (idx[i] >>> 2);
             }
-            else if (s == CardPrimitiveBridge.SUIT_HEARTS){
-            	cH++;
-            }
-            else{
-            	cS++;
-            }
+            return flush[mask];
         }
-        if (cC >= 5) {
-        	return CardPrimitiveBridge.SUIT_CLUBS;
-        }
-        if (cD >= 5) {
-        	return CardPrimitiveBridge.SUIT_DIAMONDS;
-        }
-        if (cH >= 5) {
-        	return CardPrimitiveBridge.SUIT_HEARTS;
-        }
-        if (cS >= 5) {
-        	return CardPrimitiveBridge.SUIT_SPADES;
-        }
-        return 0;
+        int h = hash(key);
+        while (keys[h] != key) h = (h + 1) & HASH_MASK;
+        return values[h];
     }
-    
-    private int evaluateFlush7(int[] enc, int[] idx, int flushSuit) {
-        int n = 0;
-        for (int i = 0; i < 7; i++) {
-            if ((enc[i] & CardPrimitiveBridge.MASK_SUIT) == flushSuit) {
-                flushBuf[n++] = idx[i];
+
+    private static int hash(int key) {
+        return (key * 0x9E3779B1) >>> (32 - HASH_BITS);
+    }
+
+    // Construction des tables dérivées
+
+    private static Derived derive(int[] table) {
+        int[] flush = new int[1 << 13];
+        int[] cards = new int[7];
+        for (int mask = 0; mask < flush.length; mask++) {
+            int n = Integer.bitCount(mask);
+            if (n < 5 || n > 7) continue;
+            int k = 0;
+            for (int r = 0; r < 13; r++) if ((mask & (1 << r)) != 0) cards[k++] = r * 4; // tout en trèfle
+            flush[mask] = bestOfSubsets(table, cards, n);
+        }
+
+        int[] keys = new int[1 << HASH_BITS];
+        int[] values = new int[1 << HASH_BITS];
+        Arrays.fill(keys, -1);
+        fillNonFlush(table, new int[13], 0, 0, keys, values);
+        return new Derived(flush, keys, values);
+    }
+
+    // Énumère les multiensembles de 7 rangs (au plus 4 par rang)
+    private static void fillNonFlush(int[] table, int[] counts, int rank, int total, int[] keys, int[] values) {
+        if (total == 7) {
+            // Couleurs attribuées en tourniquet : au plus 2 cartes par couleur, donc jamais de couleur,
+            // et les exemplaires d'un même rang (consécutifs) ont des couleurs différentes.
+            int[] cards = new int[7];
+            int k = 0, key = 0;
+            for (int r = 0; r < 13; r++) {
+                for (int c = 0; c < counts[r]; c++) {
+                    cards[k] = r * 4 + (k & 3);
+                    k++;
+                }
+                key += counts[r] * POW5[r];
             }
+            Arrays.sort(cards);
+            int h = hash(key);
+            while (keys[h] != -1) h = (h + 1) & HASH_MASK;
+            keys[h] = key;
+            values[h] = bestOfSubsets(table, cards, 7);
+            return;
         }
-        // Tri croissant des indices (même couleur : ordre des indices = ordre des rangs)
-        for (int i = 1; i < n; i++) {
-            int key = flushBuf[i], j = i - 1;
-            while (j >= 0 && flushBuf[j] > key) { flushBuf[j+1] = flushBuf[j]; j--; }
-            flushBuf[j+1] = key;
+        if (rank == 13) return;
+        for (int c = 0; c <= Math.min(4, 7 - total); c++) {
+            counts[rank] = c;
+            fillNonFlush(table, counts, rank + 1, total + c, keys, values);
         }
-        // Avec 6 ou 7 cartes de la couleur, les 5 plus hautes ne suffisent pas :
-        // une quinte flush plus basse peut exister (ex. 9-8-7-6-5 + K). On teste
-        // toutes les combinaisons de 5 cartes de la couleur (au plus 21).
+        counts[rank] = 0;
+    }
+
+    // Meilleure main de 5 parmi les n premières cartes (indices triés par ordre croissant)
+    private static int bestOfSubsets(int[] table, int[] sorted, int n) {
         int best = 0;
         for (int a = 0; a < n - 4; a++)
             for (int b = a + 1; b < n - 3; b++)
@@ -110,105 +154,16 @@ public class FastHandEvaluator {
                     for (int d = c + 1; d < n - 1; d++)
                         for (int e = d + 1; e < n; e++) {
                             int v = table[LookupTableGenerator.combinatorialIndex(
-                                flushBuf[a], flushBuf[b], flushBuf[c], flushBuf[d], flushBuf[e])];
+                                sorted[a], sorted[b], sorted[c], sorted[d], sorted[e])];
                             if (v > best) best = v;
                         }
         return best;
     }
-    
-    private int evaluateNonFlush7(int[] idx) {
-        // 1. Copier les 7 indices dans le buffer temporaire
-        for (int i = 0; i < 7; i++) {
-            sortBuf[i] = idx[i];
-        }
-        
-        // 2. Trier les 7 cartes UNE SEULE FOIS (Tri par insertion, ultra-rapide pour N=7)
-        for (int i = 1; i < 7; i++) {
-            int key = sortBuf[i];
-            int j = i - 1;
-            while (j >= 0 && sortBuf[j] > key) { 
-                sortBuf[j+1] = sortBuf[j]; 
-                j--; 
-            }
-            sortBuf[j+1] = key;
-        }
 
-        int best = 0;
-        // 3. Générer les 21 combinaisons (elles sont DÉJÀ triées !)
-        for (int i = 0; i < 6; i++) {
-            for (int j = i + 1; j < 7; j++) {
-                int pos = 0;
-                for (int k = 0; k < 7; k++) {
-                    if (k != i && k != j) comboBuf[pos++] = sortBuf[k];
-                }
-                
-                // L'APPEL A sort5InPlace A DISPARU.
-                // On envoie directement la combinaison dans la table.
-                int v = table[LookupTableGenerator.combinatorialIndex(
-                    comboBuf[0], comboBuf[1], comboBuf[2], comboBuf[3], comboBuf[4])];
-                
-                if (v > best) best = v;
-            }
-        }
-        return best;
-    }
-    
-    //Tri 5 entiers dans buff en ordre croissant
-    static void sort5InPlace(int[] buf, int a, int b, int c, int d, int e) {
-        int t;
-        if (a > b) {
-        	t=a; 
-        	a=b; 
-        	b=t;
-        }
-        if (c > d) { 
-        	t=c; 
-        	c=d; 
-        	d=t; 
-        }
-        if (a > c) { 
-        	t=a; 
-        	a=c; 
-        	c=t; 
-        }
-        if (b > d) { 
-        	t=b; 
-        	b=d; 
-        	d=t; 
-        }
-        if (b > c) { 
-        	t=b; 
-        	b=c; 
-        	c=t; 
-        }
-        if (a > e) { 
-        	t=a; 
-        	a=e; 
-        	e=t; 
-        }
-        if (c > e) { 
-        	t=c; 
-        	c=e; 
-        	e=t; 
-        }
-        if (b > e) { 
-        	t=b; 
-        	b=e; 
-        	e=t; 
-        }
-        if (d > e) { 
-        	t=d; 
-        	d=e; 
-        	e=t; 
-        }
-        buf[0]=a; buf[1]=b; buf[2]=c; buf[3]=d; buf[4]=e;
-    }
-    
-    //Detection des suites
-    public static int detectStraight(int rankBitmask) {
-        for (int i = 0; i < STRAIGHT_MASKS.length; i++) {
-            if ((rankBitmask & STRAIGHT_MASKS[i]) == STRAIGHT_MASKS[i]) return i;
-        }
-        return -1;
+    /** Référence lente : meilleure des 21 sous-mains de 5 cartes. Sert aux tests et aux benchmarks. */
+    public int evaluate7BySubsets(int[] idx) {
+        int[] sorted = idx.clone();
+        Arrays.sort(sorted);
+        return bestOfSubsets(table, sorted, 7);
     }
 }

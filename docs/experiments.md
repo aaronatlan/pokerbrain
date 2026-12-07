@@ -45,3 +45,62 @@ Heads-up, 40,000 hands each. Head to head, `adaptive` beats `adaptive-static` by
 At a four-handed table (adaptive, TAG, calling station, LAG; 40,000 hands) the adaptive agent wins +223.8 ± 15.9 BB/100, against +164.2 ± 14.4 for the version without a model.
 
 Two limits worth keeping in mind. The ranges come from preflop statistics only and are not narrowed by later betting. And the opponents are fixed bots: they never adapt back, which is the most favorable setting for an exploitative agent.
+
+## Learned agent (Deep Monte Carlo), 100 BB
+
+`qbot` is a small neural network trained by self-play, in pure Java (`pokerbrain.learn`). It sees 20 features computed from public information only: street, preflop hand strength, equity against the opponents' estimated ranges (from the same opponent model as `adaptive`), pot odds, stack depth, position, betting so far this street, and the opponents' statistics. It outputs one value per action among fold, check/call, half pot, pot and all-in.
+
+Training follows Deep Monte Carlo (the method of DouZero): the network regresses the final result of the hand, in big blinds, for each action it took, with no bootstrapping.
+
+- Network 20 → 64 → 64 → 5, ReLU, Kaiming initialization.
+- AdamW with a cosine learning rate from 1e-3 to 1e-4, Huber loss, gradient clipping, minibatches of 256 from a replay buffer of 400,000 decisions.
+- ε-greedy exploration decaying from 0.25 to 0.03.
+- 60 iterations of 40,000 hands at tables of 2 to 4 players. Opponents are drawn from a pool of fixed agents and from up to four frozen copies of the network.
+
+The implementation was checked before any long run: the network overfits a small batch, and the backpropagated gradient matches finite differences (`MlpTest`).
+
+**Run 1** used a pool of four agents (TAG, calling station, LAG, adaptive) and kept the model with the best mean. On new deals it beat all four by a wide margin, but lost to an agent it had never met, `adaptive-static`, by −86.6 ± 18.8 BB/100. It had learned to exploit its pool rather than to play well.
+
+**Run 2** added `adaptive-static` and `maniac` (bets the pot at every decision, a baseline that shows how much blind aggression earns against these bots) to the pool, and kept the model with the best *worst* result instead of the best mean. That is the model shipped in the app.
+
+![Training curves](screenshots/qbot-training.png)
+
+Evaluation of the shipped model on deals never used in training or model selection (40,000 duplicate hands each):
+
+| Opponent | QBot (BB/100) | For comparison |
+|---|---|---|
+| TAG | +136.7 ± 14.1 | adaptive: +67.2 |
+| Calling station | +252.8 ± 18.8 | adaptive: +133.1 |
+| LAG | +224.7 ± 21.7 | adaptive: +117.5 |
+| Adaptive | +86.4 ± 15.2 | |
+| Adaptive, no model | +15.5 ± 12.2 | run 1: −86.6 |
+| Maniac | +815.9 ± 47.6 | TAG: +543.3 |
+
+At a four-handed table (QBot, adaptive, TAG, calling station) QBot wins +212.7 ± 21.5 BB/100 and the adaptive agent +103.1 ± 16.4.
+
+The maniac baseline loses to every bot (−543 against TAG, −663 against the calling station), so QBot's results do not come from blind aggression.
+
+What the curves show:
+
+- **Evaluation is unstable.** Some checkpoints collapse (iterations 20 and 30 of run 2) and recover at the next one. With Monte Carlo targets and a changing policy, a few thousand gradient steps can move the policy a lot. Selecting on a held-out evaluation, then confirming on fresh deals, is what makes the shipped model trustworthy; the last checkpoint would not have been a safe choice.
+- **The loss goes up while play improves.** The targets are the hand results, and as exploration decreases the agent plays bigger pots more deliberately, so the variance of the targets grows. The training loss is not a measure of play quality here; the arena is.
+- **The pool decides what is learned.** Adding two opponents fixed the weakness of run 1 at a cost against the bots it already beat. Results against fixed bots are an upper bound: none of them adapts back.
+
+## Performance
+
+JMH micro-benchmarks, Apple M5 Pro, JDK 21 (`mvn -Pbench verify`, results in `target/jmh.json`).
+
+| Operation | Time |
+|---|---|
+| 7-card evaluation, readable evaluator (`engine/`) | 4,952 ns |
+| 7-card evaluation, best of 21 five-card lookups (previous method) | 62.7 ns |
+| 7-card evaluation, single lookup (current) | **10.5 ns** |
+| Monte Carlo equity, 10,000 deals against 2 random hands | 712 µs (was 2,995 µs) |
+| Equity against a range (top 20 %), 1,000 deals | 89.8 µs (was 212.8 µs) |
+| Push/fold equilibrium at 10 BB, 2,000 CFR+ iterations | 75.5 ms |
+
+The single lookup uses two tables derived from the five-card table at startup. With seven cards, a flush rules out quads and full houses (only two cards are left outside the suit), so a flush hand is ranked by the 13-bit mask of its suited ranks alone (8,192 entries). Any other hand depends only on the multiset of its seven ranks: there are 49,205 of them, keyed by the sum of 5^rank and stored in an open-addressing hash table. Both tables are filled with the previous method, so the values are identical by construction, which a test checks on a million random hands.
+
+The five-card lookup table itself (2.6 million entries) takes about 0.8 s to generate. It is now cached in `~/.pokerbrain/cache` with a CRC32 checksum and loads in a few milliseconds; a missing or corrupted file is regenerated.
+
+Test coverage (JaCoCo, `mvn verify`, report in `target/site/jacoco`): 62 % of lines overall, 80 to 96 % in the engine, solver, arena and hand history model. The JavaFX controllers are not covered by unit tests.
