@@ -250,7 +250,10 @@ public class GameController {
 
         boolean showdown = game.wentToShowdown();
         refreshAllPlayerViews(showdown);
-        updatePotLabel();
+        // Le pot est déjà distribué : on affiche ce qui vient d'être joué
+        int distributed = winnings.values().stream().mapToInt(Integer::intValue).sum();
+        potView.setPot(distributed);
+        potLabel.setText(distributed + " jetons");
 
         if (showdown) {
             List<Card> board = game.getBoard();

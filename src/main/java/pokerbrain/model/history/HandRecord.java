@@ -14,7 +14,7 @@ import java.util.Objects;
  * Enregistreur de main en temps réel : pont entre PokerGame et Hand.Builder.
  *
  * À créer juste après game.startNewHand(). Il capture l'état initial des joueurs
- * (stack de début de main, avant les blindes), puis chaque action et le GameState
+ * (stack de début de main, avant les blindes), puis chaque action
  * qui en résulte. buildHand() produit l'objet immuable à la fin de la main.
  *
  * USAGE :
@@ -49,27 +49,6 @@ public final class HandRecord {
 
   public void recordAction(Action action) {
     builder.addAction(action);
-    List<PlayerState> playerStates = new ArrayList<>();
-    for (Player player : handPlayers) {
-      playerStates.add(PlayerState.of(player));
-    }
-
-    String currentId = null;
-    if (!game.isRoundComplete() && !game.isHandOver()) {
-      currentId = game.getCurrentPlayer().getId();
-    }
-
-    GameState gs = new GameState.Builder()
-            .round(game.getCurrentRound())
-            .board(game.getBoard())
-            .totalPot(game.getTotalPot())
-            .sidePots(game.getSidePots())
-            .players(playerStates)
-            .currentPlayerId(currentId)
-            .currentBetLevel(game.getCurrentBetLevel())
-            .lastAction(action)
-            .build();
-    builder.addGameState(gs);
     Log.debug("HandRecord", action + " | pot " + game.getTotalPot());
   }
 

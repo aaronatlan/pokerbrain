@@ -43,6 +43,8 @@ public class ActionTimeline extends VBox {
             entriesBox.getChildren().add(header);
         }
         Label entry = new Label(player + " : " + action);
+        entry.setWrapText(true);
+        entry.setMinHeight(javafx.scene.layout.Region.USE_PREF_SIZE);
         entry.setStyle("-fx-text-fill: #c8d8c8; -fx-font-size: 12px; -fx-padding: 1 0 1 8;");
         entry.setUserData(entryIndex++); // index stocké pour highlight
         entriesBox.getChildren().add(entry);

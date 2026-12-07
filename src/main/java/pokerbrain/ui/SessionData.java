@@ -38,12 +38,9 @@ public final class SessionData {
     }
 
     public static List<Hand> getAllHands() {
-        // Les mains en mémoire ont les GameStates, celles du disque non
-        // On fusionne : mains du disque + mains de la session pas encore sur disque
+        // Mains du disque + mains de la session (même handId : la version mémoire l'emporte)
         List<Hand> fromDisk = getHistoryManager().loadAllHands();
-        
-        // Remplacer les mains du disque par celles en mémoire (même handId) 
-        // car les versions mémoire ont les GameStates
+
         java.util.Map<String, Hand> merged = new java.util.LinkedHashMap<>();
         for (Hand h : fromDisk) {
             merged.put(h.getHandId(), h);

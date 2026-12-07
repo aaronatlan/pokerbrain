@@ -10,7 +10,7 @@ import java.util.*;
 /**
  *Enregistrement immuable d'une main complète jouée
  *
- *Contient toutes les métadonnées (blindes, table, date), les joueurs et leurs cartes initiales, la séquence d'actions, les snapshots GameState,et les gains finaux
+ *Contient toutes les métadonnées (blindes, table, date), les joueurs et leurs cartes initiales, la séquence d'actions et les gains finaux
 
     On utilise un builder comme immuable
  USAGE :
@@ -19,7 +19,6 @@ import java.util.*;
  *       .heroId("hero")
  *       .smallBlind(1).bigBlind(2)
  *       .addAction(action1)
- *       .addGameState(gs1)
  *       .addWinning("hero", 15)
  *       .build();
  */
@@ -35,7 +34,6 @@ public final class Hand{
    private final List<PlayerState> initialStates;
    private final List<Card> board;
    private final List<Action> actions;
-   private final List<GameState> gameStates;
    private final Map<String, Integer> winnings; // on associe le playerId avec la somme gagnée
 
    private Hand(Builder b) {
@@ -57,7 +55,6 @@ public final class Hand{
       this.initialStates = Collections.unmodifiableList(new ArrayList<>(b.initialStates));
       this.board = Collections.unmodifiableList(new ArrayList<>(b.board));
       this.actions = Collections.unmodifiableList(new ArrayList<>(b.actions));
-      this.gameStates = Collections.unmodifiableList(new ArrayList<>(b.gameStates));
       this.winnings = Collections.unmodifiableMap(new LinkedHashMap<>(b.winnings));
     }
 
@@ -71,7 +68,6 @@ public final class Hand{
    public List<PlayerState> getInitialStates(){ return initialStates; }
    public List<Card> getBoard(){ return board; }
    public List<Action> getActions(){ return actions; }
-   public List<GameState> getGameStates() { return gameStates; }
    public Map<String, Integer> getWinnings(){ return winnings; }
    public int getHeroWinnings() {return winnings.getOrDefault(heroId, 0);}
 
@@ -86,7 +82,6 @@ public final class Hand{
       private List<PlayerState> initialStates = new ArrayList<>();
       private List<Card> board = new ArrayList<>();
       private List<Action> actions = new ArrayList<>();
-      private List<GameState> gameStates = new ArrayList<>();
       private Map<String, Integer> winnings = new LinkedHashMap<>();
 
       public Builder handId(String tempo){
@@ -131,11 +126,6 @@ public final class Hand{
          return this;
       }
 
-      public Builder addGameState(GameState gameStateTemp) {
-         this.gameStates.add(gameStateTemp);
-         return this;
-      }
-
       public Builder addWinning(String playerIdTemp, int amountTemp) {
          this.winnings.merge(playerIdTemp, amountTemp, Integer::sum);
          return this;
@@ -149,10 +139,7 @@ public final class Hand{
       public List<Action> getActions(){
     	  return this.actions;
       }
-      
-      public List<GameState> getGameStates(){
-    	  return this.gameStates;
-      }
+
     }
 }
 

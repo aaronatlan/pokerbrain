@@ -205,6 +205,7 @@ public class ReplayController {
             text = text.isEmpty() ? resultText : text + "\n\n" + resultText;
         }
         adviceLabel.setText(text);
+        adviceLabel.setVisible(!text.isEmpty());
         adviceLabel.setStyle("-fx-text-fill: " + (advice == null && last ? "#d4af37" : color)
             + "; -fx-font-size: 12px; -fx-padding: 8;"
             + "-fx-background-color: #0f3020; -fx-background-radius: 6px;");

@@ -12,7 +12,7 @@ import java.util.List;
 /**
  * Snapshot immuable de l'état d'un joueur à un instant T
  *
- * Utilisé par GameState pour capturer l'état complet de la table après chaque action
+ * Photo d'un joueur en début de main (stack, siège, position, cartes)
  
  * Méthode de travaill: PlayerState.of(Player) copie tous les champs 
  */
