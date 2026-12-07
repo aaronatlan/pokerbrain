@@ -29,9 +29,10 @@ public class Bot {
     private final BotProfile profile;
     private final Random rng;
     private final MonteCarloEngine engine;
+    private final int mcIterations;
 
-    // Itérations Monte Carlo pour l'estimation d'équité
-    private static final int MC_ITERATIONS = 10000;
+    // Itérations Monte Carlo par défaut pour l'estimation d'équité
+    public static final int DEFAULT_MC_ITERATIONS = 10000;
 
     // Seuil d'équité pour value-bet
     private static final double VALUE_BET_THRESHOLD = 0.62;
@@ -52,6 +53,11 @@ public class Bot {
 
     //Constructeur normal 
     public Bot(String playerId, BotProfile profile, MonteCarloEngine engine) {
+        this(playerId, profile, engine, new Random().nextLong(), DEFAULT_MC_ITERATIONS);
+    }
+
+    /** Constructeur reproductible : graine fixée et nombre d'itérations Monte Carlo choisi. */
+    public Bot(String playerId, BotProfile profile, MonteCarloEngine engine, long seed, int mcIterations) {
         if (playerId == null || playerId.isEmpty()) {
             throw new IllegalArgumentException("playerId ne peut pas être null ou vide");
         }
@@ -61,7 +67,8 @@ public class Bot {
         this.playerId = playerId;
         this.profile = profile;
         this.engine = engine;
-        this.rng = new Random();
+        this.rng = new Random(seed);
+        this.mcIterations = Math.max(100, mcIterations);
     }
 
     // Relance minimale légale (montant total) pour la décision en cours
@@ -249,7 +256,7 @@ public class Bot {
 
         try {
             MonteCarloEngine.EquityResult result =
-                engine.calculateEquity(hole, board, MC_ITERATIONS, Math.max(1,nbAdversaires));
+                engine.calculateEquity(hole, board, mcIterations, Math.max(1,nbAdversaires));
             return result.equity() / 100.0; // equity() retourne un pourcentage
         } catch (Exception e) {
             return 0.5;

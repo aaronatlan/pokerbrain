@@ -15,6 +15,7 @@ module pokerbrain {
     exports pokerbrain.engine;
     exports pokerbrain.parser;
     exports pokerbrain.simulator;
+    exports pokerbrain.lab;
     exports pokerbrain.analyser;
     exports pokerbrain.analyser.leaks;
     exports pokerbrain.analyser.statistics;

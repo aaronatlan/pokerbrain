@@ -51,6 +51,15 @@
                 <version>3.5.2</version>
             </plugin>
             <!-- Launch the app with: mvn javafx:run -->
+            <!-- Arène bot contre bot, voir README (mvn compile exec:java) -->
+            <plugin>
+                <groupId>org.codehaus.mojo</groupId>
+                <artifactId>exec-maven-plugin</artifactId>
+                <version>3.5.0</version>
+                <configuration>
+                    <mainClass>pokerbrain.lab.ArenaCli</mainClass>
+                </configuration>
+            </plugin>
             <plugin>
                 <groupId>org.openjfx</groupId>
                 <artifactId>javafx-maven-plugin</artifactId>
