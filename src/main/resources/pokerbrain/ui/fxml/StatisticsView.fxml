@@ -10,6 +10,7 @@
 <?import javafx.scene.layout.Region?>
 <?import javafx.scene.layout.GridPane?>
 <?import javafx.geometry.HPos?>
+<?import javafx.scene.control.ScrollPane?>
 
 <BorderPane xmlns="http://javafx.com/javafx/21"
             xmlns:fx="http://javafx.com/fxml/1"
@@ -33,6 +34,7 @@
 
     <!-- Contenu principal -->
     <center>
+        <ScrollPane fitToWidth="true" style="-fx-background: #0d3b1e; -fx-background-color: #0d3b1e;">
         <VBox spacing="16">
             <padding><Insets top="20" bottom="20" left="20" right="20"/></padding>
 
@@ -122,12 +124,42 @@
                         </HBox>
                     </VBox>
                     <Button text="Charger des données" onAction="#onLoadData"
-                            prefHeight="36"
+                            prefHeight="36" maxWidth="Infinity"
                             style="-fx-background-color: #1a4a2e; -fx-text-fill: white;
                                    -fx-border-color: #2a7a4e; -fx-border-radius: 5px;
                                    -fx-background-radius: 5px; -fx-font-size: 12px;"/>
+                    <Button text="Exporter en CSV" onAction="#onExportCsv"
+                            prefHeight="36" maxWidth="Infinity"
+                            style="-fx-background-color: #1a4a2e; -fx-text-fill: white;
+                                   -fx-border-color: #2a7a4e; -fx-border-radius: 5px;
+                                   -fx-background-radius: 5px; -fx-font-size: 12px;"/>
+                    <Label fx:id="exportLabel" wrapText="true"
+                           style="-fx-text-fill: #7fcf9f; -fx-font-size: 11px;"/>
                 </VBox>
 
+            </HBox>
+
+            <!-- Courbe de gains et résultats par position -->
+            <HBox spacing="16">
+                <VBox fx:id="curveContainer" spacing="8" HBox.hgrow="ALWAYS"
+                      style="-fx-background-color: #163d24; -fx-background-radius: 8px; -fx-padding: 16;">
+                    <HBox alignment="CENTER_LEFT" spacing="10">
+                        <Label text="Courbe de gains (BB)"
+                               style="-fx-text-fill: #d4af37; -fx-font-size: 13px; -fx-font-weight: bold;"/>
+                        <Region HBox.hgrow="ALWAYS"/>
+                        <Label fx:id="winRateLabel" style="-fx-text-fill: #a09070; -fx-font-size: 11px;"/>
+                    </HBox>
+                    <Separator style="-fx-background-color: #1a5c32;"/>
+                </VBox>
+                <VBox spacing="8" prefWidth="380" minWidth="340"
+                      style="-fx-background-color: #163d24; -fx-background-radius: 8px; -fx-padding: 16;">
+                    <Label text="Par position"
+                           style="-fx-text-fill: #d4af37; -fx-font-size: 13px; -fx-font-weight: bold;"/>
+                    <Separator style="-fx-background-color: #1a5c32;"/>
+                    <GridPane fx:id="positionGrid" hgap="14" vgap="6"/>
+                    <Label text="BB/100 ± intervalle de confiance à 95 %. Il faut des milliers de mains pour qu'un winrate par position soit fiable."
+                           wrapText="true" style="-fx-text-fill: #3a6640; -fx-font-size: 10px;"/>
+                </VBox>
             </HBox>
 
             <!-- Zone des leaks détectés -->
@@ -148,6 +180,7 @@
             </VBox>
 
         </VBox>
+        </ScrollPane>
     </center>
 
 </BorderPane>

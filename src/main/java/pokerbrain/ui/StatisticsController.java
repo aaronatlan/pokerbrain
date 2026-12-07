@@ -1,6 +1,17 @@
 package pokerbrain.ui;
 
 import javafx.fxml.FXML;
+import javafx.geometry.Side;
+import javafx.scene.chart.LineChart;
+import javafx.scene.chart.NumberAxis;
+import javafx.scene.chart.XYChart;
+import javafx.scene.layout.GridPane;
+import javafx.stage.DirectoryChooser;
+import pokerbrain.analyser.statistics.ResultsAnalysis;
+import pokerbrain.parser.HandExporter;
+
+import java.io.File;
+import java.io.IOException;
 import javafx.scene.control.Label;
 import javafx.scene.layout.VBox;
 import pokerbrain.analyser.leaks.Leak;
@@ -22,19 +33,122 @@ public class StatisticsController {
     @FXML private Label handsPlayedLabel, totalGainLabel, biggestHandLabel;
     @FXML private VBox  leaksContainer;
     @FXML private VBox  statsChartContainer;
+    @FXML private VBox  curveContainer;
+    @FXML private GridPane positionGrid;
+    @FXML private Label winRateLabel, exportLabel;
+
+    private static final String HERO = "hero";
+    private static final int MAX_CURVE_POINTS = 600;
 
     private EquityChart winrateChart;
+    private LineChart<Number, Number> curveChart;
 
     @FXML
     public void initialize() {
         winrateChart = new EquityChart();
         statsChartContainer.getChildren().add(winrateChart);
+
+        NumberAxis x = new NumberAxis();
+        x.setLabel("Mains");
+        x.setForceZeroInRange(false);
+        NumberAxis y = new NumberAxis();
+        y.setLabel("BB");
+        curveChart = new LineChart<>(x, y);
+        curveChart.setCreateSymbols(false);
+        curveChart.setAnimated(false);
+        curveChart.setPrefHeight(260);
+        curveChart.setLegendSide(Side.BOTTOM);
+        var css = getClass().getResource("/pokerbrain/ui/css/charts.css");
+        if (css != null) curveChart.getStylesheets().add(css.toExternalForm());
+        curveContainer.getChildren().add(curveChart);
+
         loadFromHistory();
+    }
+
+    // Courbe de gains : total, au showdown, sans showdown
+    private void showCurve(List<Hand> hands) {
+        ResultsAnalysis.Curve c = ResultsAnalysis.curve(hands, HERO);
+        int step = Math.max(1, c.size() / MAX_CURVE_POINTS);
+        XYChart.Series<Number, Number> total = new XYChart.Series<>(), sd = new XYChart.Series<>(),
+            nsd = new XYChart.Series<>();
+        total.setName("Total");
+        sd.setName("Avec showdown");
+        nsd.setName("Sans showdown");
+        total.getData().add(new XYChart.Data<>(0, 0));
+        sd.getData().add(new XYChart.Data<>(0, 0));
+        nsd.getData().add(new XYChart.Data<>(0, 0));
+        for (int i = 0; i < c.size(); i++) {
+            if ((i + 1) % step != 0 && i != c.size() - 1) continue;
+            total.getData().add(new XYChart.Data<>(i + 1, c.total()[i]));
+            sd.getData().add(new XYChart.Data<>(i + 1, c.showdown()[i]));
+            nsd.getData().add(new XYChart.Data<>(i + 1, c.nonShowdown()[i]));
+        }
+        curveChart.getData().setAll(List.of(total, sd, nsd));
+        NumberAxis x = (NumberAxis) curveChart.getXAxis();
+        x.setAutoRanging(false);
+        x.setLowerBound(0);
+        x.setUpperBound(Math.max(1, c.size()));
+        x.setTickUnit(Math.max(1, niceStep(c.size() / 8.0)));
+
+        ResultsAnalysis.WinRate wr = ResultsAnalysis.winRate(hands, HERO);
+        winRateLabel.setText(wr.hands() < 2 ? "" : String.format("%+.1f ± %.1f BB/100 sur %d mains",
+            wr.bbPer100(), wr.ci95(), wr.hands()));
+    }
+
+    // Pas de graduation lisible : 1, 2 ou 5 fois une puissance de 10
+    private static double niceStep(double raw) {
+        if (raw <= 1) return 1;
+        double p = Math.pow(10, Math.floor(Math.log10(raw)));
+        double m = raw / p;
+        return (m <= 1 ? 1 : m <= 2 ? 2 : m <= 5 ? 5 : 10) * p;
+    }
+
+    // Tableau par position
+    private void showPositions(List<Hand> hands) {
+        positionGrid.getChildren().clear();
+        String[] headers = {"Position", "Mains", "VPIP", "PFR", "BB/100"};
+        for (int c = 0; c < headers.length; c++) {
+            positionGrid.add(cell(headers[c], "#a09070", true), c, 0);
+        }
+        int row = 1;
+        for (ResultsAnalysis.PositionRow r : ResultsAnalysis.byPosition(hands, HERO)) {
+            ResultsAnalysis.WinRate wr = r.winRate();
+            String color = wr.bbPer100() >= 0 ? "#2ecc71" : "#e74c3c";
+            positionGrid.add(cell(r.position().getCode(), "white", true), 0, row);
+            positionGrid.add(cell(Integer.toString(r.hands()), "white", false), 1, row);
+            positionGrid.add(cell(String.format("%.0f%%", r.vpip()), "white", false), 2, row);
+            positionGrid.add(cell(String.format("%.0f%%", r.pfr()), "white", false), 3, row);
+            positionGrid.add(cell(Double.isNaN(wr.ci95()) ? String.format("%+.0f", wr.bbPer100())
+                : String.format("%+.0f ± %.0f", wr.bbPer100(), wr.ci95()), color, false), 4, row);
+            row++;
+        }
+    }
+
+    private static Label cell(String text, String color, boolean bold) {
+        Label l = new Label(text);
+        l.setStyle("-fx-text-fill: " + color + "; -fx-font-size: 12px;" + (bold ? " -fx-font-weight: bold;" : ""));
+        return l;
+    }
+
+    @FXML
+    private void onExportCsv() {
+        DirectoryChooser chooser = new DirectoryChooser();
+        chooser.setTitle("Dossier d'export");
+        File dir = chooser.showDialog(curveContainer.getScene().getWindow());
+        if (dir == null) return;
+        try {
+            int n = HandExporter.export(SessionData.getAllHands(), dir.toPath());
+            exportLabel.setText(n + " mains exportées (hands.csv, actions.csv)");
+        } catch (IOException e) {
+            exportLabel.setText("Export impossible : " + e.getMessage());
+        }
     }
 
     private void loadFromHistory() {
         List<Hand> hands = SessionData.getAllHands();
 
+        showCurve(hands);
+        showPositions(hands);
         if (hands.isEmpty()) {
             handsPlayedLabel.setText("0");
             totalGainLabel.setText("Aucune main");

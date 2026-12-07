@@ -39,7 +39,8 @@ public final class HandSimulator {
         for (int i = 0; i < opponents.size(); i++) {
             String id = "p" + (i + 1);
             Agent agent = Agents.byName(opponents.get(i), table, mcIterations).apply(id, seed + 31L * (i + 1));
-            Player p = new Player(id, agent.name(), 1000);
+            // Le format texte relie les actions aux joueurs par leur nom : les noms doivent être uniques
+            Player p = new Player(id, agent.name() + " " + (i + 1), 1000);
             players.add(p);
             agents.put(p, agent);
         }

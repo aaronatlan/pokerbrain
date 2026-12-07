@@ -44,6 +44,18 @@ class HistoryDataTest {
         }
     }
 
+    // Deux adversaires du même type : les noms restent distincts et les stats relues restent cohérentes
+    @Test
+    void duplicateOpponentTypesKeepConsistentStats(@TempDir Path dir) {
+        List<Hand> sim = HandSimulator.simulate("tag", List.of("fish", "fish", "tag"), 300, 8,
+            LookupTableGenerator.generate(), 200);
+        HistoryManager history = new HistoryManager(dir);
+        sim.forEach(history::saveHand);
+        var stats = PlayerStatisticsCalculator.calculate(history.loadAllHands(), HandSimulator.HERO_ID, 10);
+        assertTrue(stats.getWTSD() <= 100, "WTSD " + stats.getWTSD());
+        assertEquals(PlayerStatisticsCalculator.calculate(sim, HandSimulator.HERO_ID, 10).getWTSD(), stats.getWTSD(), 1e-9);
+    }
+
     @Test
     void unchangedFilesAreNotParsedAgain(@TempDir Path dir) throws Exception {
         HistoryManager history = new HistoryManager(dir);

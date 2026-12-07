@@ -1,0 +1,16 @@
+/* Graphiques sur fond vert sombre (écran Statistiques) */
+.chart { -fx-background-color: transparent; -fx-padding: 4; }
+.chart-plot-background { -fx-background-color: #10301c; }
+.chart-vertical-grid-lines, .chart-horizontal-grid-lines { -fx-stroke: #1f4a2c; }
+.chart-horizontal-zero-line { -fx-stroke: #a09070; -fx-stroke-width: 1; }
+.axis { -fx-tick-label-fill: #a09070; -fx-font-size: 10px; }
+.axis-label { -fx-text-fill: #a09070; -fx-font-size: 11px; }
+.chart-legend { -fx-background-color: transparent; }
+.chart-legend-item { -fx-text-fill: #d0c8b0; -fx-font-size: 11px; }
+.chart-series-line { -fx-stroke-width: 2px; }
+.default-color0.chart-series-line { -fx-stroke: #2ecc71; }
+.default-color1.chart-series-line { -fx-stroke: #3498db; }
+.default-color2.chart-series-line { -fx-stroke: #e74c3c; }
+.default-color0.chart-legend-item-symbol { -fx-background-color: #2ecc71; }
+.default-color1.chart-legend-item-symbol { -fx-background-color: #3498db; }
+.default-color2.chart-legend-item-symbol { -fx-background-color: #e74c3c; }
