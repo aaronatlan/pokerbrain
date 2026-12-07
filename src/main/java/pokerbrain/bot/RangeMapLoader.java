@@ -1,5 +1,7 @@
 package pokerbrain.bot;
 
+import pokerbrain.Log;
+
 import pokerbrain.model.core.Rank;
 import pokerbrain.model.game.ActionType;
 
@@ -82,7 +84,7 @@ public final class RangeMapLoader {
         try {
             return fromClasspath(resourcePath);
         } catch (IOException e) {
-            System.err.println("[RangeMapLoader] Fichier absent, RangeMap vide : " + resourcePath);
+            Log.warn("[RangeMapLoader] Fichier absent, RangeMap vide : " + resourcePath);
             return new RangeMap();
         }
     }

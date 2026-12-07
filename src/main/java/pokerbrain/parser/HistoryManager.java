@@ -1,5 +1,7 @@
 package pokerbrain.parser;
 
+import pokerbrain.Log;
+
 import pokerbrain.model.history.Hand;
 
 import java.io.IOException;
@@ -48,11 +50,11 @@ public final class HistoryManager {
   public HistoryManager() {
     String userHome = System.getProperty("user.home");
     this.historyDir = Paths.get(userHome, DIR_NAME, HISTORY_DIR);
-    System.out.println("[HistoryManager] Dossier d'historique initialisé et valide : " + historyDir.toAbsolutePath());//log
+    Log.debug("[HistoryManager] Dossier d'historique initialisé et valide : " + historyDir.toAbsolutePath());
     try {
       Files.createDirectories(historyDir);
     } catch (IOException e) {
-      System.err.println("[HistoryManager] Impossible de créer " + historyDir + " : " + e.getMessage());//log
+      Log.warn("[HistoryManager] Impossible de créer " + historyDir + " : " + e.getMessage());
     }
   }
 
@@ -68,12 +70,12 @@ public final class HistoryManager {
 
     LocalDate date = extractDate(hand);
     Path filePath = getFileForDate(date);
-    System.out.println("[HistoryManager] Tentative de sauvegarde de la main " + hand.getHandId() + " pour la date : " + date);//log 
+    Log.debug("[HistoryManager] Tentative de sauvegarde de la main " + hand.getHandId() + " pour la date : " + date);
 
     try {
       HandHistoryWriter.appendToFile(hand, filePath);
     } catch (IOException e) {
-      System.err.println("[HistoryManager] Erreur sauvegarde main " + hand.getHandId()
+      Log.warn("[HistoryManager] Erreur sauvegarde main " + hand.getHandId()
         + " dans " + filePath + " : " + e.getMessage());
     }
   }
@@ -83,12 +85,12 @@ public final class HistoryManager {
     List<Hand> allHands = new ArrayList<>();
 
     List<Path> files = listHistoryFiles();
-    System.out.println("[HistoryManager] Chargement global : " + files.size() + " fichiers historiques trouvés (.txt).");//log
+    Log.debug("[HistoryManager] Chargement global : " + files.size() + " fichiers historiques trouvés (.txt).");
     for (Path file : files) {
       List<Hand> hands = loadFile(file);
       allHands.addAll(hands);
     }
-    System.out.println("[HistoryManager] Fin du chargement global. Total de mains chargées en mémoire : " + allHands.size());//log
+    Log.debug("[HistoryManager] Fin du chargement global. Total de mains chargées en mémoire : " + allHands.size());
     return allHands;
   }
 
@@ -104,9 +106,9 @@ public final class HistoryManager {
   //Charger les mains d'un fichier donné
   private List<Hand> loadFile(Path file) {
     try {
-      return HandHistoryParser.parseFile(file);
+      return HandHistoryParser.parseFileLenient(file);
     } catch (Exception e) {
-      System.err.println("[HistoryManager] Erreur lecture " + file + " : " + e.getMessage());
+      Log.warn("[HistoryManager] Erreur lecture " + file + " : " + e.getMessage());
       return Collections.emptyList();
     }
   }
@@ -181,7 +183,7 @@ public final class HistoryManager {
         .sorted()
           .forEach(files::add);
     } catch (IOException e) {
-      System.err.println("[HistoryManager] Erreur listing " + historyDir + " : " + e.getMessage());
+      Log.warn("[HistoryManager] Erreur listing " + historyDir + " : " + e.getMessage());
     }
     return files;
   }

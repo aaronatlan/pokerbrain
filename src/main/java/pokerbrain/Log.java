@@ -15,6 +15,16 @@ public final class Log {
         return DEBUG;
     }
 
+    public static void debug(String message) {
+        if (DEBUG) {
+            System.out.println(message);
+        }
+    }
+
+    public static void warn(String message) {
+        System.err.println(message);
+    }
+
     public static void debug(String tag, String message) {
         if (DEBUG) {
             System.out.println("[" + tag + "] " + message);

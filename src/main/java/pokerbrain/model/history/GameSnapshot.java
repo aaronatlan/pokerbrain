@@ -1,5 +1,7 @@
 package pokerbrain.model.history;
 
+import pokerbrain.Log;
+
 import java.util.List;
 import java.util.Collections;
 
@@ -17,12 +19,12 @@ public class GameSnapshot{
     this.hand = hand;
     this.states = hand.getGameStates();
     this.index = -1;
-    System.out.println("[GameSnapshot] Replay initialisé pour la main " + hand.getHandId() + " | " + states.size() + " états disponibles.");//log
+    Log.debug("[GameSnapshot] Replay initialisé pour la main " + hand.getHandId() + " | " + states.size() + " états disponibles.");
   }
 
   public boolean next(){
     if(index < states.size() -1){
-      System.out.println("[GameSnapshot] Navigation AVANT : index " + index + "/" + (states.size()-1));//log
+      Log.debug("[GameSnapshot] Navigation AVANT : index " + index + "/" + (states.size()-1));
       index++;
       return true;
     }
@@ -31,7 +33,7 @@ public class GameSnapshot{
 
   public boolean previous(){
     if(index > 0){
-      System.out.println("[GameSnapshot] Navigation ARRIÈRE : index " + index + "/" + (states.size()-1));//log
+      Log.debug("[GameSnapshot] Navigation ARRIÈRE : index " + index + "/" + (states.size()-1));
       index --;
       return true;
     }

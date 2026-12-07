@@ -1,5 +1,7 @@
 package pokerbrain.ui;
 
+import pokerbrain.Log;
+
 import javafx.fxml.FXML;
 import javafx.scene.control.Label;
 import javafx.scene.layout.HBox;
@@ -114,7 +116,7 @@ public class ReplayController {
                 }
             }
         } catch (Exception e) {
-            System.err.println("[Replay] Erreur analyse : " + e.getMessage());
+            Log.warn("[Replay] Erreur analyse : " + e.getMessage());
         }
      // Afficher le résultat du showdown : gagnant + cartes des joueurs
         Map<String, Integer> winnings = h.getWinnings();

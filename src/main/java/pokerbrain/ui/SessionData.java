@@ -1,5 +1,7 @@
 package pokerbrain.ui;
 
+import pokerbrain.Log;
+
 import pokerbrain.model.history.Hand;
 import pokerbrain.parser.HistoryManager;
 import java.util.ArrayList;
@@ -14,7 +16,7 @@ public final class SessionData {
     public static void initHistory() {
         if (historyManager == null) {
             historyManager = new HistoryManager();
-            System.out.println("[SessionData] Historique : " + historyManager.getHistoryDir());
+            Log.debug("[SessionData] Historique : " + historyManager.getHistoryDir());
         }
     }
 

@@ -40,11 +40,11 @@ public final class AppContext {
         if (tableFuture != null) return;
 
         tableFuture = CompletableFuture.supplyAsync(() -> {
-            System.out.println("[AppContext] Génération de la lookup table...");
+            Log.debug("[AppContext] Génération de la lookup table...");
             long start = System.currentTimeMillis();
             int[] table = LookupTableGenerator.generate();
             long elapsed = System.currentTimeMillis() - start;
-            System.out.println("[AppContext] Lookup table prête en " + elapsed + " ms");
+            Log.debug("[AppContext] Lookup table prête en " + elapsed + " ms");
             return table;
         });
     }

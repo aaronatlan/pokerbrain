@@ -5,6 +5,7 @@ import pokerbrain.model.core.Card;
 import pokerbrain.model.game.*;
 import pokerbrain.model.history.*;
 import pokerbrain.parser.*;
+import java.nio.file.*;
 import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -25,6 +26,36 @@ public class ParserWriterTest {
     @Test void multipleSeparator() throws ParseException {
         String text = HandHistoryWriter.serialize(sample()) + "\n---\n\n" + HandHistoryWriter.serialize(sample());
         assertEquals(2, HandHistoryParser.parseMultiple(text).size());
+    }
+
+    @Test void hyphenatedNameAndCrlf() throws ParseException {
+        String text = HandHistoryWriter.serialize(sample()).replace("Alice", "Jean-Paul").replace("\n", "\r\n");
+        Hand parsed = HandHistoryParser.parseString(text);
+        assertEquals("Jean-Paul", parsed.getInitialStates().get(0).getName());
+        assertEquals(2, parsed.getActions().size());
+    }
+    @Test void lenientSkipsCorruptedHand() throws Exception {
+        Path f = Files.createTempFile("pb", ".txt");
+        try {
+            String good = HandHistoryWriter.serialize(sample());
+            Files.writeString(f, good + "\n---\n\nHEADER\nHandId: x\n\nPLAYERS\nn'importe quoi\n\n---\n\n" + good);
+            assertThrows(ParseException.class, () -> HandHistoryParser.parseFile(f));
+            assertEquals(2, HandHistoryParser.parseFileLenient(f).size());
+        } finally {
+            Files.deleteIfExists(f);
+        }
+    }
+    @Test void writeToFileRoundTrip() throws Exception {
+        Path dir = Files.createTempDirectory("pb");
+        Path f = dir.resolve("sub/hands.txt");
+        try {
+            HandHistoryWriter.writeToFile(List.of(sample(), sample(), sample()), f);
+            assertEquals(3, HandHistoryParser.parseFile(f).size());
+        } finally {
+            Files.deleteIfExists(f);
+            Files.deleteIfExists(f.getParent());
+            Files.deleteIfExists(dir);
+        }
     }
 
     private Hand sample() {

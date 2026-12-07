@@ -1,5 +1,7 @@
 package pokerbrain.ui;
 
+import pokerbrain.Log;
+
 import pokerbrain.MainApp;
 
 import java.io.IOException;
@@ -13,7 +15,7 @@ public class MainController {
         try {
             return MainApp.switchScene("fxml/GameScreen.fxml");
         } catch (IOException e) {
-            System.err.println("Erreur navigation : " + e.getMessage());
+            Log.warn("Erreur navigation : " + e.getMessage());
             return null;
         }
     }
@@ -27,8 +29,7 @@ public class MainController {
         try {
             MainApp.switchScene(fxmlPath);
         } catch (IOException e) {
-            System.err.println("Erreur navigation : " + e.getMessage());
-            e.printStackTrace();
+            Log.warn("Erreur navigation : " + e.getMessage());
         }
     }
 }

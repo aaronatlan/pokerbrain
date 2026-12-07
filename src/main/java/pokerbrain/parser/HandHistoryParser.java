@@ -1,5 +1,7 @@
 package pokerbrain.parser;
 
+import pokerbrain.Log;
+
 import pokerbrain.model.core.Card;
 import pokerbrain.model.game.*;
 import pokerbrain.model.history.Hand;
@@ -12,12 +14,35 @@ import java.util.*;
 
 
 public final class HandHistoryParser{
+  private static final java.util.regex.Pattern PLAYER_LINE = java.util.regex.Pattern.compile(
+      "^(?:Player\\s+)?([^:\\s]+)\\s*:\\s*(.+?)\\s+-\\s+Seat\\s+(\\d+)\\s+-\\s+Stack\\s+(\\d+)\\s+-\\s+Position\\s+(\\w+)\\s*$");
   private static final List<String> SECTION_NAMES = Arrays.asList("HEADER", "PLAYERS", "HOLECARDS", "PREFLOP", "FLOP", "TURN", "RIVER", "SHOWDOWN");
 
-  //Parse un fichier contenant une ou plusieurs mains séparées par --- 
+  //Parse un fichier contenant une ou plusieurs mains séparées par ---
   public static List<Hand> parseFile(Path path) throws IOException, ParseException {
-    String content = new String(Files.readAllBytes(path));
+    String content = Files.readString(path, java.nio.charset.StandardCharsets.UTF_8);
     return parseMultiple(content);
+  }
+
+  /**
+   * Version tolérante : une main illisible est ignorée (avec un avertissement)
+   * au lieu de faire échouer tout le fichier.
+   */
+  public static List<Hand> parseFileLenient(Path path) throws IOException {
+    String content = Files.readString(path, java.nio.charset.StandardCharsets.UTF_8);
+    List<Hand> hands = new ArrayList<>();
+    int index = 0;
+    for (String block : content.replace("\r\n", "\n").split("\\n---\\s*\\n")) {
+      index++;
+      block = block.trim();
+      if (block.isEmpty()) continue;
+      try {
+        hands.add(parseSingleHand(block));
+      } catch (ParseException | RuntimeException e) {
+        Log.warn("[Parser] Main n°" + index + " ignorée dans " + path.getFileName() + " : " + e.getMessage());
+      }
+    }
+    return hands;
   }
 
   //Parse une chaîne contenant une seule main
@@ -32,8 +57,8 @@ public final class HandHistoryParser{
   // Parse une chaîne contenant plusieurs mains séparées par ---
   public static List<Hand> parseMultiple(String content) throws ParseException {
     List<Hand> hands = new ArrayList<>();
-    String[] blocks = content.split("\\n---\\s*\\n");
-    System.out.println("[Parser] Blocs bruts détectés dans le fichier : " + blocks.length); //log
+    String[] blocks = content.replace("\r\n", "\n").split("\\n---\\s*\\n");
+    Log.debug("[Parser] Blocs bruts détectés dans le fichier : " + blocks.length);
     for (String handReaded : blocks) {
       handReaded = handReaded.trim();
       if (handReaded.isEmpty()) {
@@ -46,11 +71,11 @@ public final class HandHistoryParser{
 
   //Parsing d'une main
   private static Hand parseSingleHand(String blockDeJeu) throws ParseException {
-    System.out.println("[Parser] Début du parsing d'un nouveau bloc de jeu..."); //log
+    Log.debug("[Parser] Début du parsing d'un nouveau bloc de jeu...");
     String[] lines = blockDeJeu.split("\\n");
 
     Map<String, List<String>> sections = splitSections(lines);
-    System.out.println("[Parser] Sections trouvées dans ce bloc : " + sections.keySet());
+    Log.debug("[Parser] Sections trouvées dans ce bloc : " + sections.keySet());
 
     Hand.Builder builder = new Hand.Builder();
     List<Player> players = new ArrayList<>();
@@ -89,7 +114,7 @@ public final class HandHistoryParser{
     builder.board(board);
 
     parseShowdown(sections.getOrDefault("SHOWDOWN", Collections.emptyList()), builder);
-    System.out.println("[Parser] Fin du parsing du bloc");
+    Log.debug("[Parser] Fin du parsing du bloc");
     return builder.build();
   }
 
@@ -127,7 +152,7 @@ public final class HandHistoryParser{
       switch (key) {
         case "HandId":
           builder.handId(value);
-          System.out.println("[Parser] HandId identifié : " + value); //log
+          Log.debug("[Parser] HandId identifié : " + value);
           break;
         case "Table":
           builder.tableName(value); 
@@ -158,23 +183,16 @@ public final class HandHistoryParser{
     for (int i = 0; i < lines.size(); i++) {
       String line = lines.get(i);
       try {
-        // Retirer le préfixe "Player "
-        String content = line;
-        if (content.startsWith("Player ")) {
-          content = content.substring(7);
+        // Le nom peut contenir des tirets ("Jean-Paul") : on lit les champs depuis la fin
+        java.util.regex.Matcher m = PLAYER_LINE.matcher(line);
+        if (!m.matches()) {
+          throw new IllegalArgumentException("ligne joueur mal formée");
         }
-
-        String[] idAndRest = content.split(":", 2);
-        String id = idAndRest[0].trim();
-        String rest = idAndRest[1].trim();
-
-        // Séparer par " - "
-        String[] parts = rest.split("\\s*-\\s*");
-        String name = parts[0].trim();
-        int seat = Integer.parseInt(parts[1].replace("Seat", "").trim());
-        int stack = Integer.parseInt(parts[2].replace("Stack", "").trim());
-        String posStr = parts[3].replace("Position", "").trim();
-        Position pos = Position.valueOf(posStr);
+        String id = m.group(1);
+        String name = m.group(2).trim();
+        int seat = Integer.parseInt(m.group(3));
+        int stack = Integer.parseInt(m.group(4));
+        Position pos = Position.valueOf(m.group(5));
 
         Player p = new Player(id, name, stack);
         p.setSeat(seat);
