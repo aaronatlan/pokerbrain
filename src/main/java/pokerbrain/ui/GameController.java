@@ -19,6 +19,9 @@ import pokerbrain.Log;
 import pokerbrain.engine.HandEvaluator;
 import pokerbrain.simulator.MonteCarloEngine;
 import pokerbrain.model.history.HandRecord;
+import pokerbrain.I18n;
+import pokerbrain.Settings;
+import pokerbrain.engine.Tournament;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -40,6 +43,7 @@ public class GameController {
 
     @FXML private Label  roundLabel;
     @FXML private Label  potLabel;
+    @FXML private Label  infoLabel;
 
     @FXML private HBox   topRow;
     @FXML private VBox   leftSlot;
@@ -73,6 +77,9 @@ public class GameController {
     private boolean closed;
     private Label equityLabel;
     private HandRecord currentRecord;
+    private Tournament tournament;          // null en partie libre
+    private final double speed = Settings.get().botSpeed();
+    private final boolean showEquity = Settings.get().showEquity();
 
     @FXML
     public void initialize() {
@@ -95,13 +102,19 @@ public class GameController {
 
         raiseSlider.valueProperty().addListener((obs, oldVal, newVal) -> {
             int v = (int) Math.round(newVal.doubleValue());
-            raiseAmountLabel.setText(v <= 0 ? "" : v + " jetons");
+            raiseAmountLabel.setText(v <= 0 ? "" : I18n.t("common.chips", v));
         });
 
         disableActions();
     }
 
     // ── Point d'entrée depuis MenuController ─────────────────────────────────
+
+    /** Sit-and-go : les blindes suivent le calendrier du tournoi. */
+    public void initTournament(List<Player> players, int heroIndex, List<Bot> gameBots, Tournament t) {
+        this.tournament = t;
+        initGame(players, heroIndex, gameBots, t.smallBlind(1), t.bigBlind(1));
+    }
 
     public void initGame(List<Player> players, int heroIndex, List<Bot> gameBots,
                          int sb, int bb) {
@@ -119,7 +132,7 @@ public class GameController {
 
     public void loadPlayers(List<Player> players, int heroIndex) {
         if (players.size() < 2 || players.size() > 8)
-            throw new IllegalArgumentException("Le nombre de joueurs doit être entre 2 et 8.");
+            throw new IllegalArgumentException("2 to 8 players expected");
 
         clearAllSlots();
         playerViews.clear();
@@ -179,7 +192,13 @@ public class GameController {
             handNumber++;
             clearHistory();
             for (CardView cv : communityCards) cv.showEmpty();
+            if (tournament != null) {
+                smallBlind = tournament.smallBlind(handNumber);
+                bigBlind = tournament.bigBlind(handNumber);
+                game.setBlinds(smallBlind, bigBlind);
+            }
             game.startNewHand();
+            updateInfoLabel();
             currentRecord = new HandRecord(game, heroPlayer().getId());
             refreshAllPlayerViews(false);
             updatePotLabel();
@@ -203,7 +222,7 @@ public class GameController {
 
         if (game.isRoundComplete()) {
             disableActions();
-            later(400, this::advanceRound);
+            later((int) (400 / speed), this::advanceRound);
             return;
         }
 
@@ -213,10 +232,10 @@ public class GameController {
         Bot bot = botsByPlayerId.get(current.getId());
         if (bot != null) {
             disableActions();
-            later(600, () -> runBotTurn(bot, current));
+            later((int) (600 / speed), () -> runBotTurn(bot, current));
         } else {
             enableActions(game.getValidActions());
-            updateHeroEquity();
+            if (showEquity) updateHeroEquity();
         }
     }
 
@@ -253,7 +272,7 @@ public class GameController {
         // Le pot est déjà distribué : on affiche ce qui vient d'être joué
         int distributed = winnings.values().stream().mapToInt(Integer::intValue).sum();
         potView.setPot(distributed);
-        potLabel.setText(distributed + " jetons");
+        potLabel.setText(I18n.t("common.chips", distributed));
 
         if (showdown) {
             List<Card> board = game.getBoard();
@@ -261,36 +280,49 @@ public class GameController {
                 if (p.isFolded() || p.isOut() || p.getHoleCards().size() != 2) continue;
                 List<Card> seven = new ArrayList<>(board);
                 seven.addAll(p.getHoleCards());
-                String hand = HandEvaluator.evaluateBestHand(seven).getType().getName();
-                addActionToHistory("SHOWDOWN", p.getName(),
+                String hand = HandEvaluator.evaluateBestHand(seven).getType().localizedName();
+                addActionToHistory(I18n.t("game.showdown"), p.getName(),
                     p.getHoleCards().get(0) + " " + p.getHoleCards().get(1) + " : " + hand);
             }
         }
         for (Map.Entry<Player, Integer> e : winnings.entrySet()) {
             if (e.getValue() > 0) {
-                addActionToHistory("FIN", e.getKey().getName(), "Récupère " + e.getValue() + " jetons");
+                addActionToHistory(I18n.t("game.end"), e.getKey().getName(), I18n.t("game.collects", e.getValue()));
             }
         }
 
         Player hero = heroPlayer();
         int net = hero.getStack() - game.getStartingStacks().getOrDefault(hero, hero.getStack());
-        if (net > 0)      setRound("Vous gagnez " + net + " jetons");
-        else if (net < 0) setRound("Vous perdez " + (-net) + " jetons");
-        else              setRound("Main terminée");
+        if (net > 0)      setRound(I18n.t("game.youWin", net));
+        else if (net < 0) setRound(I18n.t("game.youLose", -net));
+        else              setRound(I18n.t("game.handOver"));
 
         long playersWithChips = game.getPlayers().stream().filter(p -> p.getStack() > 0).count();
         boolean heroBusted = hero.getStack() == 0;
         boolean gameOver = heroBusted || playersWithChips < 2;
+        if (tournament != null) {
+            tournament.recordHand(game.getStartingStacks());
+            updateInfoLabel();
+        }
 
-        later(showdown ? 3500 : 2000, () -> {
+        later((int) ((showdown ? 3500 : 2000) / Math.sqrt(speed)), () -> {
             if (!gameOver) {
                 startNewHand();
                 return;
             }
             Alert alert = new Alert(Alert.AlertType.INFORMATION);
-            alert.setTitle("Fin de la partie");
-            alert.setHeaderText(heroBusted ? "Vous n'avez plus de jetons." : "Vous avez remporté tous les jetons !");
-            alert.setContentText("Les mains jouées sont disponibles dans Statistiques et Replay.");
+            alert.setTitle(I18n.t("game.over.title"));
+            if (tournament != null) {
+                int place = tournament.place(hero);
+                double prize = tournament.prize(place);
+                alert.setHeaderText(place == 1 ? I18n.t("game.over.tournamentWon")
+                    : I18n.t("game.over.place", place, tournament.entrants()));
+                alert.setContentText((prize > 0 ? I18n.t("game.over.prize", 100 * prize) : I18n.t("game.over.noPrize"))
+                    + "\n" + I18n.t("game.over.where"));
+            } else {
+                alert.setHeaderText(heroBusted ? I18n.t("game.over.busted") : I18n.t("game.over.allChips"));
+                alert.setContentText(I18n.t("game.over.where"));
+            }
             alert.setOnHidden(ev -> MainController.goToMenu());
             alert.show();
         });
@@ -411,14 +443,14 @@ public class GameController {
         int callAmt = game.getCallAmount();
 
         if (canCheck) {
-            checkCallButton.setText("Check");
+            checkCallButton.setText(I18n.t("action.check"));
         } else if (canCall) {
-            checkCallButton.setText("Call " + callAmt);
+            checkCallButton.setText(I18n.t("action.callAmount", callAmt));
         } else if (canAllIn && callAmt > 0) {
             // Pas assez pour suivre : le seul moyen de payer est le tapis
-            checkCallButton.setText("Call all-in");
+            checkCallButton.setText(I18n.t("action.callAllIn"));
         } else {
-            checkCallButton.setText("Call");
+            checkCallButton.setText(I18n.t("action.call"));
         }
         checkCallButton.setDisable(!canCheck && !canCall && !(canAllIn && callAmt > 0));
 
@@ -432,12 +464,12 @@ public class GameController {
             raiseSlider.setMax(max);
             raiseSlider.setValue(min);
             raiseSlider.setBlockIncrement(bigBlind);
-            raiseButton.setText(canRaise ? "Raise" : "Bet");
+            raiseButton.setText(I18n.t(canRaise ? "action.raise" : "action.bet"));
             raiseButton.setDisable(false);
         } else {
             raiseSlider.setDisable(true);
-            raiseAmountLabel.setText(canAllIn ? max + " jetons" : "");
-            raiseButton.setText("All-in");
+            raiseAmountLabel.setText(canAllIn ? I18n.t("common.chips", max) : "");
+            raiseButton.setText(I18n.t("action.allIn"));
             raiseButton.setDisable(!canAllIn);
         }
     }
@@ -479,7 +511,7 @@ public class GameController {
                 Platform.runLater(() -> {
                     // Ignore un résultat arrivé après la fin du tour ou de la main
                     if (hand == handNumber && boardSize == game.getBoard().size() && !foldButton.isDisabled()) {
-                        equityLabel.setText(String.format("Équité : %.1f%%", eq));
+                        equityLabel.setText(I18n.t("game.equity", eq));
                     }
                 });
             } catch (Exception e) {
@@ -514,7 +546,23 @@ public class GameController {
     private void updatePotLabel() {
         int pot = game.getTotalPot();
         potView.setPot(pot);
-        potLabel.setText(pot + " jetons");
+        potLabel.setText(I18n.t("common.chips", pot));
+    }
+
+    /** Bandeau du haut : blindes, et en tournoi niveau, joueurs restants et équité ICM du héros. */
+    private void updateInfoLabel() {
+        if (infoLabel == null || game == null) return;
+        if (tournament == null) {
+            infoLabel.setText(I18n.t("game.info.cash", smallBlind, bigBlind));
+            return;
+        }
+        int hand = Math.max(1, handNumber);
+        double[] icm = tournament.icmEquities(game.getPlayers());
+        int left = tournament.handsLeftInLevel(hand);
+        String next = left == Integer.MAX_VALUE ? "" : I18n.t("game.info.next", left,
+            tournament.smallBlind(hand + left), tournament.bigBlind(hand + left));
+        infoLabel.setText(I18n.t("game.info.tournament", tournament.level(hand), smallBlind, bigBlind,
+            tournament.playersLeft(), tournament.entrants(), 100 * icm[heroPlayerIndex]) + next);
     }
 
     private void logAction(Action action) {
@@ -527,12 +575,12 @@ public class GameController {
 
     private String formatAction(Action action) {
         return switch (action.getType()) {
-            case FOLD   -> "Fold";
-            case CHECK  -> "Check";
-            case CALL   -> "Call " + action.getAmount();
-            case BET    -> "Bet " + action.getAmount();
-            case RAISE  -> "Raise +" + action.getAmount();
-            case ALL_IN -> "All-in " + action.getAmount();
+            case FOLD   -> I18n.t("action.fold");
+            case CHECK  -> I18n.t("action.check");
+            case CALL   -> I18n.t("action.callAmount", action.getAmount());
+            case BET    -> I18n.t("action.betAmount", action.getAmount());
+            case RAISE  -> I18n.t("action.raiseAmount", action.getAmount());
+            case ALL_IN -> I18n.t("action.allInAmount", action.getAmount());
         };
     }
 

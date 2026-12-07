@@ -1,5 +1,6 @@
 package pokerbrain.analyser;
 
+import pokerbrain.I18n;
 import pokerbrain.bot.PotOddsCalculator;
 import pokerbrain.bot.RangeMap;
 import pokerbrain.bot.BotProfile;
@@ -117,8 +118,7 @@ public class HandAnalyser {
 			default -> played;
 		};
 
-		String where = handName + " en " + (pos == null ? "?" : pos)
-			+ (facingRaise ? " face à une relance" : "");
+		String where = I18n.t(facingRaise ? "coach.whereFacingRaise" : "coach.where", handName, pos == null ? "?" : pos);
 		ActionAdvice.Builder b = new ActionAdvice.Builder()
 				.actionIndex(index)
 				.playerName(hero.getName())
@@ -128,31 +128,24 @@ public class HandAnalyser {
 				.recommended(tagRecommendation);
 
 		if (normalized == tagRecommendation) {
-			b.score(100).reasoning(where + " : action conforme au jeu TAG.");
+			b.score(100).reasoning(I18n.t("coach.1", where));
 		} else if (tagRecommendation == ActionType.RAISE && normalized == ActionType.CHECK) {
-			b.score(60).reasoning(where + " : la main est assez forte pour relancer. "
-				+ "Le check gratuit laisse les autres voir le flop sans payer.");
+			b.score(60).reasoning(I18n.t("coach.2", where));
 		} else if (tagRecommendation == ActionType.RAISE && normalized == ActionType.CALL) {
-			b.score(60).reasoning(where + " : une relance était recommandée. Le call est passif : "
-				+ "vous ne prenez pas l'initiative et laissez les adversaires voir le flop à bon prix.");
+			b.score(60).reasoning(I18n.t("coach.3", where));
 		} else if (tagRecommendation == ActionType.RAISE && normalized == ActionType.FOLD) {
-			b.score(25).reasoning(where + " : cette main est assez forte pour être relancée. "
-				+ "Le fold fait perdre de la valeur attendue.");
+			b.score(25).reasoning(I18n.t("coach.4", where));
 		} else if (tagRecommendation == ActionType.CALL && normalized == ActionType.FOLD) {
-			b.score(50).reasoning(where + " : cette main méritait au moins un call. "
-				+ "Elle n'est pas assez forte pour relancer, mais elle a du potentiel.");
+			b.score(50).reasoning(I18n.t("coach.5", where));
 		} else if (tagRecommendation == ActionType.CALL && normalized == ActionType.RAISE) {
-			b.score(70).reasoning(where + " : le call suffisait selon le jeu TAG standard. "
-				+ "Relancer n'est pas une erreur avec un read, mais la main n'est pas assez forte pour un 3-bet.");
+			b.score(70).reasoning(I18n.t("coach.6", where));
 		} else if (tagRecommendation == ActionType.FOLD && normalized == ActionType.CALL) {
-			b.score(35).reasoning(where + " : main trop faible pour être jouée ici. "
-				+ "Payer preflop avec des mains marginales coûte cher sur le long terme.");
+			b.score(35).reasoning(I18n.t("coach.7", where));
 		} else if ((tagRecommendation == ActionType.FOLD || tagRecommendation == ActionType.CHECK)
 				&& normalized == ActionType.RAISE) {
-			b.score(15).reasoning(where + " : main hors range. Relancer vous met dans des spots "
-				+ "difficiles postflop, souvent dominé par les mains qui suivent.");
+			b.score(15).reasoning(I18n.t("coach.8", where));
 		} else {
-			b.score(80).reasoning(where + " : action acceptable.");
+			b.score(80).reasoning(I18n.t("coach.9", where));
 		}
 		return b.build();
 	}
@@ -211,47 +204,36 @@ public class HandAnalyser {
 			// Tapis trop court pour relancer : payer est la meilleure action possible
 			builder.recommended(ActionType.CALL);
 			if (played == ActionType.FOLD) {
-				builder.score(5).reasoning("Équité " + eqStr + " : se coucher avec une main forte est une erreur majeure. "
-					+ "La cote du pot demandait seulement " + beStr + " d'équité. EV perdue : " + evStr + ".");
+				builder.score(5).reasoning(I18n.t("coach.10", eqStr, beStr, evStr));
 			} else {
-				builder.score(100).reasoning("Équité " + eqStr + " contre une cote requise de " + beStr
-					+ " : payer tapis est correct, impossible de relancer avec ce stack (EV : " + evStr + ").");
+				builder.score(100).reasoning(I18n.t("coach.11", eqStr, beStr, evStr));
 			}
 		} else if (equity >= VALUE_THRESHOLD) {
 			builder.recommended(ActionType.RAISE);
 			if (aggressive) {
-				builder.score(100).reasoning("Équité " + eqStr + " : relance pour value. "
-					+ "Avec une main aussi forte, maximiser la valeur est optimal.");
+				builder.score(100).reasoning(I18n.t("coach.12", eqStr));
 			} else if (played == ActionType.CALL) {
-				builder.score(65).reasoning("Équité " + eqStr + " : relancer pour value était meilleur qu'un simple call. "
-					+ "La cote du pot (" + beStr + ") est largement en votre faveur (EV du call : " + evStr + ").");
+				builder.score(65).reasoning(I18n.t("coach.13", eqStr, beStr, evStr));
 			} else {
-				builder.score(5).reasoning("Équité " + eqStr + " : se coucher avec une main forte est une erreur majeure. "
-					+ "La cote du pot demandait seulement " + beStr + " d'équité. EV perdue : " + evStr + ".");
+				builder.score(5).reasoning(I18n.t("coach.14", eqStr, beStr, evStr));
 			}
 		} else if (equity >= breakEven) {
 			builder.recommended(ActionType.CALL);
 			if (played == ActionType.CALL) {
-				builder.score(100).reasoning("Équité " + eqStr + " contre une cote requise de " + beStr
-					+ " : call correct et profitable (EV : " + evStr + ").");
+				builder.score(100).reasoning(I18n.t("coach.15", eqStr, beStr, evStr));
 			} else if (aggressive) {
-				builder.score(70).reasoning("Équité " + eqStr + " : le call suffisait (EV : " + evStr + "). "
-					+ "La relance augmente la variance sans avantage clair, sauf read précis sur l'adversaire.");
+				builder.score(70).reasoning(I18n.t("coach.16", eqStr, evStr));
 			} else {
-				builder.score(20).reasoning("Équité " + eqStr + " contre une cote requise de " + beStr
-					+ " : le call était profitable (EV : " + evStr + "). Le fold perd de la valeur sur le long terme.");
+				builder.score(20).reasoning(I18n.t("coach.17", eqStr, beStr, evStr));
 			}
 		} else {
 			builder.recommended(ActionType.FOLD);
 			if (played == ActionType.FOLD) {
-				builder.score(100).reasoning("Équité " + eqStr + " contre une cote requise de " + beStr
-					+ " : fold correct. Le call aurait une EV négative (" + evStr + ").");
+				builder.score(100).reasoning(I18n.t("coach.18", eqStr, beStr, evStr));
 			} else if (played == ActionType.CALL) {
-				builder.score(30).reasoning("Équité " + eqStr + " contre une cote requise de " + beStr
-					+ " : le call n'est pas profitable (EV : " + evStr + "). Le fold préserve vos jetons.");
+				builder.score(30).reasoning(I18n.t("coach.19", eqStr, beStr, evStr));
 			} else {
-				builder.score(25).reasoning("Équité " + eqStr + " : relance en bluff. "
-					+ "Peut marcher si l'adversaire se couche souvent, mais le risque dépasse le gain attendu.");
+				builder.score(25).reasoning(I18n.t("coach.20", eqStr));
 			}
 		}
 		return builder.build();
@@ -267,31 +249,27 @@ public class HandAnalyser {
 		if (equity >= VALUE_THRESHOLD) {
 			builder.recommended(ActionType.BET);
 			if (bet) {
-				builder.score(100).reasoning("Équité " + eqStr + " : mise pour value, bien joué. "
-					+ "Avec cette force de main, miser fait payer les mains plus faibles.");
+				builder.score(100).reasoning(I18n.t("coach.21", eqStr));
 			} else {
-				builder.score(40).reasoning("Équité " + eqStr + " : une mise pour value était recommandée. "
-					+ "Le check laisse l'adversaire voir la carte suivante gratuitement.");
+				builder.score(40).reasoning(I18n.t("coach.22", eqStr));
 			}
 		} else if (equity >= MEDIUM_THRESHOLD) {
 			builder.recommended(ActionType.CHECK);
 			if (played == ActionType.CHECK) {
-				builder.score(90).reasoning("Équité " + eqStr + " : check pour contrôler la taille du pot.");
+				builder.score(90).reasoning(I18n.t("coach.23", eqStr));
 			} else if (bet) {
-				builder.score(70).reasoning("Équité " + eqStr + " : la mise est agressive mais défendable. "
-					+ "Un check aurait mieux contrôlé le pot avec une main moyenne.");
+				builder.score(70).reasoning(I18n.t("coach.24", eqStr));
 			} else {
-				builder.score(60).reasoning("Équité " + eqStr + " : se coucher alors que le check était gratuit est inutile.");
+				builder.score(60).reasoning(I18n.t("coach.25", eqStr));
 			}
 		} else {
 			builder.recommended(ActionType.CHECK);
 			if (played == ActionType.CHECK) {
-				builder.score(100).reasoning("Équité " + eqStr + " : check correct avec une main faible.");
+				builder.score(100).reasoning(I18n.t("coach.26", eqStr));
 			} else if (bet) {
-				builder.score(50).reasoning("Équité " + eqStr + " : bluff. Peut fonctionner de temps en temps, "
-					+ "mais cette main ne supporte ni un call ni une relance.");
+				builder.score(50).reasoning(I18n.t("coach.27", eqStr));
 			} else {
-				builder.score(60).reasoning("Équité " + eqStr + " : se coucher alors que le check était gratuit est inutile.");
+				builder.score(60).reasoning(I18n.t("coach.28", eqStr));
 			}
 		}
 		return builder.build();

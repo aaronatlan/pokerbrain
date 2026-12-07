@@ -1,5 +1,6 @@
 package pokerbrain.ui;
 
+import pokerbrain.I18n;
 import javafx.concurrent.Task;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
@@ -115,9 +116,9 @@ public class AnalysisController {
 
         boolean rangeMode = toggleRangeMode.isSelected();
         try {
-            Card c1 = parseCard(heroCard1Field.getText(), "Carte 1 héros");
-            Card c2 = parseCard(heroCard2Field.getText(), "Carte 2 héros");
-            if (c1.equals(c2)) { errorLabel.setText("Les deux cartes du héros doivent être différentes."); return; }
+            Card c1 = parseCard(heroCard1Field.getText(), I18n.t("equity.err.heroCard1"));
+            Card c2 = parseCard(heroCard2Field.getText(), I18n.t("equity.err.heroCard2"));
+            if (c1.equals(c2)) { errorLabel.setText(I18n.t("equity.err.heroSame")); return; }
 
             List<Card> heroHand = List.of(c1, c2);
             List<Card> board    = parseBoard();
@@ -129,9 +130,9 @@ public class AnalysisController {
             if (rangeMode) {
                 villainRange = RangeParser.parse(rangeField.getText());
             } else {
-                Card v1 = parseCard(villainCard1Field.getText(), "Carte 1 adversaire");
-                Card v2 = parseCard(villainCard2Field.getText(), "Carte 2 adversaire");
-                if (v1.equals(v2)) { errorLabel.setText("Les deux cartes de l'adversaire doivent être différentes."); return; }
+                Card v1 = parseCard(villainCard1Field.getText(), I18n.t("equity.err.villainCard1"));
+                Card v2 = parseCard(villainCard2Field.getText(), I18n.t("equity.err.villainCard2"));
+                if (v1.equals(v2)) { errorLabel.setText(I18n.t("equity.err.villainSame")); return; }
                 villainHand = List.of(v1, v2);
                 all.addAll(villainHand);
             }
@@ -140,12 +141,12 @@ public class AnalysisController {
             for (int i = 0; i < all.size(); i++)
                 for (int j = i + 1; j < all.size(); j++)
                     if (all.get(i).equals(all.get(j)))
-                        throw new IllegalArgumentException("Carte en double : " + all.get(i));
+                        throw new IllegalArgumentException(I18n.t("equity.err.duplicate", all.get(i)));
 
             final List<Card> villainFinal = villainHand;
             final List<List<Card>> rangeFinal = villainRange;
             calculateButton.setDisable(true);
-            calculateButton.setText("Calcul en cours…");
+            calculateButton.setText(I18n.t("equity.computing"));
             equityChart.reset();
 
             Task<double[]> task = new Task<>() {
@@ -159,17 +160,17 @@ public class AnalysisController {
                 double[] r       = task.getValue();
                 double heroEq    = r[0] + r[2] / 2.0;
                 double villainEq = r[1] + r[2] / 2.0;
-                heroEquityLabel.setText(String.format("%.1f%%", heroEq));
-                villainEquityLabel.setText(String.format("%.1f%%", villainEq));
-                tieLabel.setText(String.format("%.1f%%", r[2]));
+                heroEquityLabel.setText(I18n.t("common.percent", heroEq));
+                villainEquityLabel.setText(I18n.t("common.percent", villainEq));
+                tieLabel.setText(I18n.t("common.percent", r[2]));
                 equityChart.setHeroVillain(heroEq);
                 calculateButton.setDisable(false);
-                calculateButton.setText("Calculer l'équité");
+                calculateButton.setText(I18n.t("equity.calculate"));
             });
             task.setOnFailed(e -> {
-                errorLabel.setText("Erreur : " + task.getException().getMessage());
+                errorLabel.setText(I18n.t("equity.err.generic", task.getException().getMessage()));
                 calculateButton.setDisable(false);
-                calculateButton.setText("Calculer l'équité");
+                calculateButton.setText(I18n.t("equity.calculate"));
             });
             Thread t = new Thread(task, "equity-calculator");
             t.setDaemon(true);
@@ -187,21 +188,21 @@ public class AnalysisController {
         for (TextField f : fields) {
             String txt = f.getText().trim();
             if (txt.isEmpty()) { gap = true; continue; }
-            if (gap) throw new IllegalArgumentException("Board incomplet : remplissez les cases dans l'ordre.");
-            board.add(parseCard(txt, "Board"));
+            if (gap) throw new IllegalArgumentException(I18n.t("equity.err.boardGap"));
+            board.add(parseCard(txt, I18n.t("equity.err.board")));
         }
         if (board.size() == 1 || board.size() == 2)
-            throw new IllegalArgumentException("Board invalide : entrez 0, 3, 4 ou 5 cartes.");
+            throw new IllegalArgumentException(I18n.t("equity.err.boardSize"));
         return board;
     }
 
     private Card parseCard(String notation, String fieldName) {
         if (notation == null || notation.isBlank())
-            throw new IllegalArgumentException(fieldName + " : notation vide.");
+            throw new IllegalArgumentException(I18n.t("equity.err.empty", fieldName));
         try {
             return Card.fromString(notation.trim());
         } catch (IllegalArgumentException e) {
-            throw new IllegalArgumentException(fieldName + " invalide : « " + notation + " »");
+            throw new IllegalArgumentException(I18n.t("equity.err.invalid", fieldName, notation));
         }
     }
 

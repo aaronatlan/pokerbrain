@@ -1,5 +1,6 @@
 package pokerbrain.ui;
 
+import pokerbrain.I18n;
 import javafx.geometry.Pos;
 import javafx.scene.control.Label;
 import javafx.scene.layout.HBox;
@@ -8,7 +9,7 @@ import javafx.scene.layout.VBox;
 // Affiche le pot principal et les éventuels side pots (joueurs all-in).
 public class PotView extends VBox {
 
-    private final Label mainPotLabel = new Label("POT : 0 ");
+    private final Label mainPotLabel = new Label(I18n.t("pot.main", 0));
     private final HBox  sidePotsBox  = new HBox(10);
 
     public PotView() {
@@ -20,12 +21,12 @@ public class PotView extends VBox {
     }
 
     public void setPot(double amount) {
-    	mainPotLabel.setText("POT : " + (int) amount + " jetons");
+    	mainPotLabel.setText(I18n.t("pot.main", (int) amount));
     }
 
     // Side pot créé quand un joueur est all-in
     public void addSidePot(double amount, String players) {
-    	Label label = new Label("Side : " + (int) amount + " jetons (" + players + ")");
+    	Label label = new Label(I18n.t("pot.side", (int) amount, players));
         label.setStyle("-fx-text-fill: #a09070; -fx-font-size: 11px;");
         sidePotsBox.getChildren().add(label);
     }

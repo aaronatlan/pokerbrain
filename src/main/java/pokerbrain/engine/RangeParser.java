@@ -1,5 +1,6 @@
 package pokerbrain.engine;
 
+import pokerbrain.I18n;
 import pokerbrain.model.core.Card;
 import pokerbrain.model.core.Rank;
 import pokerbrain.model.core.Suit;
@@ -25,7 +26,7 @@ public final class RangeParser {
 
     public static List<List<Card>> parse(String notation) {
         if (notation == null || notation.isBlank()) {
-            throw new IllegalArgumentException("Range vide.");
+            throw new IllegalArgumentException(I18n.t("range.empty"));
         }
         Set<List<Card>> combos = new LinkedHashSet<>();
         for (String raw : notation.trim().split("[,\\s]+")) {
@@ -33,7 +34,7 @@ public final class RangeParser {
             parseToken(raw.trim(), combos);
         }
         if (combos.isEmpty()) {
-            throw new IllegalArgumentException("Range vide.");
+            throw new IllegalArgumentException(I18n.t("range.empty"));
         }
         return new ArrayList<>(combos);
     }
@@ -79,7 +80,7 @@ public final class RangeParser {
                 addNonPair(high, Rank.fromValue(v), kind, out);
             }
         } catch (RuntimeException e) {
-            throw new IllegalArgumentException("Notation de range invalide : « " + token + " »");
+            throw new IllegalArgumentException(I18n.t("range.invalid", token));
         }
     }
 

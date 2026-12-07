@@ -18,7 +18,7 @@
             <padding><Insets top="40" bottom="20"/></padding>
             <Label text="♠ PokerBrain ♥"
                    style="-fx-font-size: 52px; -fx-font-weight: bold; -fx-text-fill: #d4af37;"/>
-            <Label text="Analyse · Simulation · Entraînement"
+            <Label text="%menu.tagline"
                    style="-fx-font-size: 16px; -fx-text-fill: #a09070; -fx-font-style: italic;"/>
         </VBox>
     </top>
@@ -26,31 +26,33 @@
     <center>
         <VBox alignment="CENTER" spacing="20">
         	<HBox alignment="CENTER" spacing="10">
-    			<Label text="Adversaires :" style="-fx-text-fill: #a09070; -fx-font-size: 13px;"/>
+    			<Label text="%menu.opponents" style="-fx-text-fill: #a09070; -fx-font-size: 13px;"/>
     			<ComboBox fx:id="numberOfBots" prefWidth="130"	style="-fx-background-color: #163d24;"/>
+    			<Label text="%menu.mode" style="-fx-text-fill: #a09070; -fx-font-size: 13px;"/>
+    			<ComboBox fx:id="modeCombo" prefWidth="190" style="-fx-background-color: #163d24;"/>
 			</HBox>
-            <Button text="▶  Jouer une partie"
+            <Button text="%menu.play"
                     prefWidth="340" prefHeight="60"
                     style="-fx-font-size: 18px; -fx-font-weight: bold;
                            -fx-background-color: #2ecc71; -fx-text-fill: white;
                            -fx-background-radius: 8px;"
                     onAction="#onPlayGame"/>
 
-            <Button text="📊  Calculateur d'équité"
+            <Button text="%menu.equity"
                     prefWidth="340" prefHeight="60"
                     style="-fx-font-size: 18px; -fx-font-weight: bold;
                            -fx-background-color: #8e44ad; -fx-text-fill: white;
                            -fx-background-radius: 8px;"
                     onAction="#onLeakAnalyzer"/>
 
-            <Button text="📈  Statistiques"
+            <Button text="%menu.stats"
                     prefWidth="340" prefHeight="60"
                     style="-fx-font-size: 18px; -fx-font-weight: bold;
                            -fx-background-color: #d35400; -fx-text-fill: white;
                            -fx-background-radius: 8px;"
                     onAction="#onStatistics"/>
 
-            <Button text="♠  Solveur push/fold"
+            <Button text="%menu.solver"
                     prefWidth="340" prefHeight="60"
                     style="-fx-font-size: 18px; -fx-font-weight: bold;
                            -fx-background-color: #16a085; -fx-text-fill: white;
@@ -60,21 +62,26 @@
     		<HBox alignment="CENTER" spacing="10">
     			<ComboBox fx:id="replayCombo" prefWidth="260"
               		style="-fx-background-color: #163d24;"/>
-    				<Button text="⏮ Revoir" prefWidth="110" prefHeight="40"
+    				<Button text="%menu.replay" prefWidth="110" prefHeight="40"
             		style="-fx-font-size: 14px; -fx-font-weight: bold;
                    		-fx-background-color: #2980b9; -fx-text-fill: white;
                    		-fx-background-radius: 8px;"
             		onAction="#onReplay"/>
 			</HBox>
-			<Label fx:id="handsCountLabel" text="0 main en historique"
+			<Label fx:id="handsCountLabel" text=""
        style="-fx-text-fill: #556b55; -fx-font-size: 11px;"/>
         </VBox>
     </center>
 
     <bottom>
-        <HBox alignment="CENTER_RIGHT">
+        <HBox alignment="CENTER_RIGHT" spacing="10">
             <padding><Insets bottom="15" right="20"/></padding>
-            <Button text="Quitter"
+            <Button text="%menu.settings"
+                    style="-fx-background-color: transparent; -fx-text-fill: #a09070;
+                           -fx-border-color: #a09070; -fx-border-radius: 4px;
+                           -fx-padding: 4 12 4 12;"
+                    onAction="#onSettings"/>
+            <Button text="%menu.quit"
                     style="-fx-background-color: transparent; -fx-text-fill: #a09070;
                            -fx-border-color: #a09070; -fx-border-radius: 4px;
                            -fx-padding: 4 12 4 12;"

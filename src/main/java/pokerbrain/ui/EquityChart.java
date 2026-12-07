@@ -1,5 +1,6 @@
 package pokerbrain.ui;
 
+import pokerbrain.I18n;
 import javafx.geometry.Pos;
 import javafx.scene.control.Label;
 import javafx.scene.layout.HBox;
@@ -41,7 +42,7 @@ public class EquityChart extends VBox {
             bar.setMaxHeight(height);
             bar.setStyle("-fx-background-color: " + color + "; -fx-background-radius: 4px 4px 0 0;");
 
-            Label pctLabel = new Label(String.format("%.1f%%", pct));
+            Label pctLabel = new Label(I18n.t("common.percent", pct));
             pctLabel.setStyle("-fx-text-fill: white; -fx-font-size: 11px; -fx-font-weight: bold;");
 
             VBox column = new VBox(3, pctLabel, bar);
@@ -66,8 +67,8 @@ public class EquityChart extends VBox {
 
     public void setHeroVillain(double heroEquity) {
         Map<String, Double> m = new LinkedHashMap<>();
-        m.put("Héro", heroEquity);
-        m.put("Villain", 100.0 - heroEquity);
+        m.put(I18n.t("equity.hero"), heroEquity);
+        m.put(I18n.t("equity.villainShort"), 100.0 - heroEquity);
         setEquities(m);
     }
 }

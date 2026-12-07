@@ -22,10 +22,10 @@
         <HBox alignment="CENTER_LEFT" spacing="12"
               style="-fx-background-color: #0a2e18; -fx-padding: 14 20 14 20;">
             <Label text="📊" style="-fx-font-size: 20px;"/>
-            <Label text="Calculateur d'équité"
+            <Label text="%equity.title"
                    style="-fx-font-size: 18px; -fx-font-weight: bold; -fx-text-fill: white;"/>
             <Region HBox.hgrow="ALWAYS"/>
-            <Button text="← Menu" onAction="#onBackToMenu"
+            <Button text="%common.menu" onAction="#onBackToMenu"
                     style="-fx-background-color: transparent; -fx-text-fill: #a09070;
                            -fx-border-color: #a09070; -fx-border-radius: 4px;
                            -fx-padding: 4 12 4 12; -fx-font-size: 12px;"/>
@@ -43,16 +43,16 @@
                 <!-- Main du héro -->
                 <VBox spacing="8"
                       style="-fx-background-color: #163d24; -fx-background-radius: 8px; -fx-padding: 14;">
-                    <Label text="Main du héro"
+                    <Label text="%equity.heroHand"
                            style="-fx-text-fill: #d4af37; -fx-font-size: 13px; -fx-font-weight: bold;"/>
                     <HBox spacing="10" alignment="CENTER_LEFT">
-                        <TextField fx:id="heroCard1Field" promptText="ex: As"
+                        <TextField fx:id="heroCard1Field" promptText="%equity.ex.As"
                                    prefWidth="70" prefHeight="36"
                                    style="-fx-background-color: #0a2e18; -fx-text-fill: white;
                                           -fx-prompt-text-fill: #556b55; -fx-border-color: #2a7a4e;
                                           -fx-border-radius: 4px; -fx-background-radius: 4px;
                                           -fx-font-size: 16px; -fx-alignment: CENTER;"/>
-                        <TextField fx:id="heroCard2Field" promptText="ex: Kh"
+                        <TextField fx:id="heroCard2Field" promptText="%equity.ex.Kh"
                                    prefWidth="70" prefHeight="36"
                                    style="-fx-background-color: #0a2e18; -fx-text-fill: white;
                                           -fx-prompt-text-fill: #556b55; -fx-border-color: #2a7a4e;
@@ -66,7 +66,7 @@
                 <!-- Board -->
                 <VBox spacing="8"
                       style="-fx-background-color: #163d24; -fx-background-radius: 8px; -fx-padding: 14;">
-                    <Label text="Board (optionnel)"
+                    <Label text="%equity.board"
                            style="-fx-text-fill: #d4af37; -fx-font-size: 13px; -fx-font-weight: bold;"/>
                     <HBox spacing="6" alignment="CENTER_LEFT">
                         <TextField fx:id="board1Field" promptText="Flop 1"
@@ -106,13 +106,13 @@
                 <!-- Adversaire -->
                 <VBox spacing="10"
                       style="-fx-background-color: #163d24; -fx-background-radius: 8px; -fx-padding: 14;">
-                    <Label text="Adversaire"
+                    <Label text="%equity.villain"
                            style="-fx-text-fill: #d4af37; -fx-font-size: 13px; -fx-font-weight: bold;"/>
 
                     <!-- Toggle Main / Range -->
                     <HBox spacing="0">
                         <fx:define><ToggleGroup fx:id="modeGroup"/></fx:define>
-                        <ToggleButton fx:id="toggleHandMode" text="Main exacte"
+                        <ToggleButton fx:id="toggleHandMode" text="%equity.exactHand"
                                       toggleGroup="$modeGroup" selected="true"
                                       prefWidth="162" prefHeight="30"
                                       style="-fx-background-color: #8e44ad; -fx-text-fill: white;
@@ -129,13 +129,13 @@
                     <!-- Mode : main exacte (2 cartes) -->
                     <VBox fx:id="villainHandBox" spacing="8">
                         <HBox spacing="10" alignment="CENTER_LEFT">
-                            <TextField fx:id="villainCard1Field" promptText="ex: Ah"
+                            <TextField fx:id="villainCard1Field" promptText="%equity.ex.Ah"
                                        prefWidth="70" prefHeight="36"
                                        style="-fx-background-color: #0a2e18; -fx-text-fill: white;
                                               -fx-prompt-text-fill: #556b55; -fx-border-color: #2a7a4e;
                                               -fx-border-radius: 4px; -fx-background-radius: 4px;
                                               -fx-font-size: 16px; -fx-alignment: CENTER;"/>
-                            <TextField fx:id="villainCard2Field" promptText="ex: Kd"
+                            <TextField fx:id="villainCard2Field" promptText="%equity.ex.Kd"
                                        prefWidth="70" prefHeight="36"
                                        style="-fx-background-color: #0a2e18; -fx-text-fill: white;
                                               -fx-prompt-text-fill: #556b55; -fx-border-color: #2a7a4e;
@@ -147,7 +147,7 @@
 
                     <!-- Mode : range -->
                     <VBox fx:id="villainRangeBox" spacing="4" visible="false" managed="false">
-                        <Label text="Ex. : TT+, AQs+, AKo, 22-55, A2s-A5s, KXs"
+                        <Label text="%equity.rangeExample"
                                style="-fx-text-fill: #a09070; -fx-font-size: 11px;"/>
                         <TextField fx:id="rangeField" promptText="TT+, AQs+, AKo"
                                    prefHeight="36"
@@ -159,7 +159,7 @@
                 </VBox>
 
                 <!-- Bouton calculer -->
-                <Button fx:id="calculateButton" text="Calculer l'équité" onAction="#onCalculate"
+                <Button fx:id="calculateButton" text="%equity.calculate" onAction="#onCalculate"
                         prefWidth="340" prefHeight="44"
                         style="-fx-font-size: 15px; -fx-font-weight: bold;
                                -fx-background-color: #8e44ad; -fx-text-fill: white;
@@ -175,22 +175,22 @@
                 <!-- Résultat texte -->
                 <VBox spacing="8"
                       style="-fx-background-color: #163d24; -fx-background-radius: 8px; -fx-padding: 14;">
-                    <Label text="Résultat"
+                    <Label text="%equity.result"
                            style="-fx-text-fill: #d4af37; -fx-font-size: 13px; -fx-font-weight: bold;"/>
                     <Separator style="-fx-background-color: #1a5c32;"/>
                     <HBox spacing="40" alignment="CENTER">
                         <VBox spacing="4" alignment="CENTER">
-                            <Label text="Héro" style="-fx-text-fill: #7fcf9f; -fx-font-size: 12px;"/>
+                            <Label text="%equity.hero" style="-fx-text-fill: #7fcf9f; -fx-font-size: 12px;"/>
                             <Label fx:id="heroEquityLabel" text="—"
                                    style="-fx-text-fill: white; -fx-font-size: 32px; -fx-font-weight: bold;"/>
                         </VBox>
                         <VBox spacing="4" alignment="CENTER">
-                            <Label text="Tie" style="-fx-text-fill: #a09070; -fx-font-size: 12px;"/>
+                            <Label text="%equity.tie" style="-fx-text-fill: #a09070; -fx-font-size: 12px;"/>
                             <Label fx:id="tieLabel" text="—"
                                    style="-fx-text-fill: #a09070; -fx-font-size: 24px; -fx-font-weight: bold;"/>
                         </VBox>
                         <VBox spacing="4" alignment="CENTER">
-                            <Label text="Villain" style="-fx-text-fill: #e07070; -fx-font-size: 12px;"/>
+                            <Label text="%equity.villainShort" style="-fx-text-fill: #e07070; -fx-font-size: 12px;"/>
                             <Label fx:id="villainEquityLabel" text="—"
                                    style="-fx-text-fill: white; -fx-font-size: 32px; -fx-font-weight: bold;"/>
                         </VBox>

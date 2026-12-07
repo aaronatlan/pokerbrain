@@ -26,7 +26,7 @@ public class LeakDetectorTest {
 
     @Test void smallSampleWarning() {
         assertTrue(LeakDetector.detect(stats(20, 5, 4)).stream()
-            .anyMatch(l -> l.getCategory().equals("Échantillon")));
+            .anyMatch(l -> l.getCategory().equals(I18n.t("leak.sample"))));
     }
 
     private PlayerStatistics stats(int hands, int vpip, int pfr) {

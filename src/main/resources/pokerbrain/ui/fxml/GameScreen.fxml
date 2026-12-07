@@ -21,11 +21,13 @@
             <Label fx:id="roundLabel" text="PREFLOP"
                    style="-fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: #d4af37;"/>
             <Label text="|" style="-fx-text-fill: #3a6640;"/>
-            <Label text="Pot :" style="-fx-text-fill: #a09070; -fx-font-size: 13px;"/>
+            <Label text="%game.pot" style="-fx-text-fill: #a09070; -fx-font-size: 13px;"/>
             <Label fx:id="potLabel" text="0"
                    style="-fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: white;"/>
+            <Label text="|" style="-fx-text-fill: #3a6640;"/>
+            <Label fx:id="infoLabel" style="-fx-text-fill: #c8d8c8; -fx-font-size: 13px;"/>
             <Region HBox.hgrow="ALWAYS"/>
-            <Button text="← Menu" onAction="#onBackToMenu"
+            <Button text="%common.menu" onAction="#onBackToMenu"
                     style="-fx-background-color: transparent; -fx-text-fill: #a09070;
                            -fx-border-color: #a09070; -fx-border-radius: 4px;
                            -fx-padding: 4 12 4 12; -fx-font-size: 12px;"/>
@@ -36,7 +38,7 @@
     <right>
         <VBox spacing="8"
               style="-fx-background-color: #0a2e18; -fx-padding: 12 10 12 10; -fx-min-width: 200px;">
-            <Label text="Historique"
+            <Label text="%game.history"
                    style="-fx-text-fill: #d4af37; -fx-font-size: 13px; -fx-font-weight: bold;"/>
             <VBox fx:id="timelineContainer"/>
         </VBox>
@@ -82,24 +84,24 @@
             <!-- Boutons d'action + slider relance -->
             <VBox alignment="CENTER" spacing="10">
                 <HBox spacing="12" alignment="CENTER">
-                    <Button fx:id="foldButton" text="Fold" onAction="#onFold"
+                    <Button fx:id="foldButton" text="%action.fold" onAction="#onFold"
                             prefWidth="130" prefHeight="48"
                             style="-fx-font-size: 14px; -fx-font-weight: bold;
                                    -fx-background-color: #c0392b; -fx-text-fill: white;
                                    -fx-background-radius: 7px;"/>
-                    <Button fx:id="checkCallButton" text="Call" onAction="#onCall"
+                    <Button fx:id="checkCallButton" text="%action.call" onAction="#onCall"
                             prefWidth="130" prefHeight="48"
                             style="-fx-font-size: 14px; -fx-font-weight: bold;
                                    -fx-background-color: #2980b9; -fx-text-fill: white;
                                    -fx-background-radius: 7px;"/>
-                    <Button fx:id="raiseButton" text="Raise" onAction="#onRaise"
+                    <Button fx:id="raiseButton" text="%action.raise" onAction="#onRaise"
                             prefWidth="130" prefHeight="48"
                             style="-fx-font-size: 14px; -fx-font-weight: bold;
                                    -fx-background-color: #d4af37; -fx-text-fill: #0d3b1e;
                                    -fx-background-radius: 7px;"/>
                 </HBox>
                 <HBox spacing="10" alignment="CENTER">
-                    <Label text="Mise :" style="-fx-text-fill: #a09070; -fx-font-size: 12px;"/>
+                    <Label text="%game.bet" style="-fx-text-fill: #a09070; -fx-font-size: 12px;"/>
                     <Slider fx:id="raiseSlider" min="0" max="0" value="0" prefWidth="200" disable="true"/>
                     <Label fx:id="raiseAmountLabel" text="0"
                            style="-fx-text-fill: white; -fx-font-size: 12px; -fx-min-width: 55px;"/>

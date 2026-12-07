@@ -27,5 +27,10 @@ public enum HandType {
 	public String getName() {
 		return this.name;
 	}
+
+	/** Nom dans la langue de l'interface. */
+	public String localizedName() {
+		return pokerbrain.I18n.t("handtype." + name());
+	}
 	
 }

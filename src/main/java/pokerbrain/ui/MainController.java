@@ -25,6 +25,7 @@ public class MainController {
     public static void goToAnalysis()   { navigate("fxml/AnalysisPanel.fxml"); }
     public static void goToStatistics() { navigate("fxml/StatisticsView.fxml"); }
     public static void goToSolver()     { navigate("fxml/SolverView.fxml"); }
+    public static void goToSettings()   { navigate("fxml/SettingsView.fxml"); }
 
     private static void navigate(String fxmlPath) {
         try {

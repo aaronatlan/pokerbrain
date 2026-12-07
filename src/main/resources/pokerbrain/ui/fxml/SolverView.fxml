@@ -4,6 +4,8 @@
 <?import javafx.scene.control.Button?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.Slider?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.TextField?>
 <?import javafx.scene.layout.BorderPane?>
 <?import javafx.scene.layout.GridPane?>
 <?import javafx.scene.layout.HBox?>
@@ -18,10 +20,10 @@
     <top>
         <HBox alignment="CENTER_LEFT" spacing="12"
               style="-fx-background-color: #0a2e18; -fx-padding: 14 20 14 20;">
-            <Label text="Solveur push/fold (tête-à-tête)"
+            <Label text="%solver.title"
                    style="-fx-font-size: 18px; -fx-font-weight: bold; -fx-text-fill: white;"/>
             <Region HBox.hgrow="ALWAYS"/>
-            <Button text="← Menu" onAction="#onBackToMenu"
+            <Button text="%common.menu" onAction="#onBackToMenu"
                     style="-fx-background-color: transparent; -fx-text-fill: #a09070;
                            -fx-border-color: #a09070; -fx-border-radius: 4px;
                            -fx-padding: 4 12 4 12; -fx-font-size: 12px;"/>
@@ -32,14 +34,27 @@
         <VBox spacing="14">
             <padding><Insets top="16" bottom="16" left="20" right="20"/></padding>
 
-            <HBox spacing="14" alignment="CENTER_LEFT">
-                <Label text="Tapis effectif :" style="-fx-text-fill: #a09070; -fx-font-size: 13px;"/>
+            <HBox spacing="12" alignment="CENTER_LEFT">
+                <Label text="%solver.mode" style="-fx-text-fill: #a09070; -fx-font-size: 13px;"/>
+                <ComboBox fx:id="modeCombo" prefWidth="170"/>
+                <HBox fx:id="icmBox" spacing="8" alignment="CENTER_LEFT">
+                    <Label text="%solver.icm.stacks" style="-fx-text-fill: #a09070; -fx-font-size: 13px;"/>
+                    <TextField fx:id="stacksField" text="10, 10, 10" prefWidth="160"/>
+                    <Label text="%solver.icm.payouts" style="-fx-text-fill: #a09070; -fx-font-size: 13px;"/>
+                    <TextField fx:id="payoutsField" text="65, 35" prefWidth="100"/>
+                    <Button text="%solver.icm.solve" onAction="#onSolveIcm"
+                            style="-fx-background-color: #16a085; -fx-text-fill: white; -fx-font-weight: bold; -fx-background-radius: 5px;"/>
+                    <Label fx:id="icmError" style="-fx-text-fill: #e67e22; -fx-font-size: 12px;"/>
+                </HBox>
+            </HBox>
+
+            <HBox fx:id="stackBox" spacing="14" alignment="CENTER_LEFT">
+                <Label text="%solver.stack" style="-fx-text-fill: #a09070; -fx-font-size: 13px;"/>
                 <Slider fx:id="stackSlider" min="1" max="25" value="10" prefWidth="320"
                         majorTickUnit="1" minorTickCount="1" snapToTicks="true" blockIncrement="0.5"/>
                 <Label fx:id="stackLabel" style="-fx-text-fill: white; -fx-font-size: 15px; -fx-font-weight: bold;"/>
-                <Region HBox.hgrow="ALWAYS"/>
-                <Label fx:id="summaryLabel" style="-fx-text-fill: #c8d8c8; -fx-font-size: 12px;"/>
             </HBox>
+            <Label fx:id="summaryLabel" style="-fx-text-fill: #c8d8c8; -fx-font-size: 12px;"/>
 
             <HBox spacing="30" alignment="TOP_CENTER">
                 <VBox spacing="6" alignment="TOP_CENTER">
@@ -56,19 +71,18 @@
             <HBox spacing="14" alignment="CENTER_LEFT"
                   style="-fx-background-color: #163d24; -fx-background-radius: 8px; -fx-padding: 12 16 12 16;">
                 <VBox spacing="4" HBox.hgrow="ALWAYS">
-                    <Label text="Quiz" style="-fx-text-fill: #d4af37; -fx-font-size: 13px; -fx-font-weight: bold;"/>
+                    <Label text="%solver.quiz" style="-fx-text-fill: #d4af37; -fx-font-size: 13px; -fx-font-weight: bold;"/>
                     <Label fx:id="quizQuestion" style="-fx-text-fill: white; -fx-font-size: 16px; -fx-font-weight: bold;"/>
                     <Label fx:id="quizFeedback" wrapText="true" style="-fx-text-fill: #c8d8c8; -fx-font-size: 12px;"/>
                 </VBox>
                 <Button fx:id="quizActButton" onAction="#onQuizAct" prefWidth="120" prefHeight="36"
                         style="-fx-background-color: #2e8b57; -fx-text-fill: white; -fx-font-weight: bold; -fx-background-radius: 5px;"/>
-                <Button text="Se coucher" onAction="#onQuizFold" prefWidth="120" prefHeight="36"
+                <Button text="%solver.fold" onAction="#onQuizFold" prefWidth="120" prefHeight="36"
                         style="-fx-background-color: #7f3a2e; -fx-text-fill: white; -fx-font-weight: bold; -fx-background-radius: 5px;"/>
                 <Label fx:id="quizScore" minWidth="170" wrapText="true" style="-fx-text-fill: #a09070; -fx-font-size: 11px;"/>
             </HBox>
 
-            <Label wrapText="true" style="-fx-text-fill: #a09070; -fx-font-size: 11px;"
-                   text="La petite blinde met tapis ou se couche, la grosse blinde paie ou se couche. Équilibre calculé par CFR+ sur les 169 classes de mains, avec les cartes bloquées. Couleur : fréquence de l'action (une case partiellement colorée est une stratégie mixte)."/>
+            <Label fx:id="noteLabel" wrapText="true" style="-fx-text-fill: #a09070; -fx-font-size: 11px;"/>
         </VBox>
     </center>
 </BorderPane>

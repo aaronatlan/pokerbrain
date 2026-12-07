@@ -26,8 +26,8 @@ import java.util.*;
 public class PokerGame {
 
 	// Config
-	private final int smallBlind;
-	private final int bigBlind;
+	private int smallBlind;
+	private int bigBlind;
 
 	// Composants
 	private final List<Player>      players;
@@ -68,6 +68,22 @@ public class PokerGame {
 		this.dealerEngine    = new DealerEngine(deck);
 		this.potManager      = new PotManager();
 		this.handOver        = true;
+	}
+
+	/**
+	 * Change les blindes entre deux mains (niveaux d'un tournoi).
+	 *
+	 * @throws IllegalStateException si une main est en cours
+	 */
+	public void setBlinds(int smallBlind, int bigBlind) {
+		if (!this.handOver) {
+			throw new IllegalStateException("Les blindes ne changent qu'entre deux mains");
+		}
+		if (smallBlind <= 0 || bigBlind <= 0 || bigBlind < smallBlind) {
+			throw new IllegalArgumentException("Blindes invalides : SB=" + smallBlind + " BB=" + bigBlind);
+		}
+		this.smallBlind = smallBlind;
+		this.bigBlind = bigBlind;
 	}
 
 	/**

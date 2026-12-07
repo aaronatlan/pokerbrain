@@ -19,10 +19,10 @@
         <HBox alignment="CENTER_LEFT" spacing="12"
               style="-fx-background-color: #0a2e18; -fx-padding: 14 20 14 20;">
             <Label text="⏮" style="-fx-font-size: 20px; -fx-text-fill: #2980b9;"/>
-            <Label text="Replay d'une main"
+            <Label text="%replay.title"
                    style="-fx-font-size: 18px; -fx-font-weight: bold; -fx-text-fill: white;"/>
             <Region HBox.hgrow="ALWAYS"/>
-            <Button text="← Menu" onAction="#onBackToMenu"
+            <Button text="%common.menu" onAction="#onBackToMenu"
                     style="-fx-background-color: transparent; -fx-text-fill: #a09070;
                            -fx-border-color: #a09070; -fx-border-radius: 4px;
                            -fx-padding: 4 12 4 12; -fx-font-size: 12px;"/>
@@ -36,7 +36,7 @@
 
             <!-- Panneau gauche : timeline des actions (peuplée par ReplayController) -->
             <VBox spacing="8" prefWidth="320">
-                <Label text="Historique"
+                <Label text="%game.history"
                        style="-fx-text-fill: #d4af37; -fx-font-size: 14px; -fx-font-weight: bold;"/>
                 <Separator style="-fx-background-color: #1a5c32;"/>
                 <VBox fx:id="timelineContainer" VBox.vgrow="ALWAYS"/>
@@ -48,13 +48,13 @@
                 <!-- Infos de l'étape courante -->
                 <VBox spacing="6"
                       style="-fx-background-color: #163d24; -fx-background-radius: 8px; -fx-padding: 14;">
-                    <Label text="Étape en cours"
+                    <Label text="%replay.currentStep"
                            style="-fx-text-fill: #a09070; -fx-font-size: 11px;"/>
                     <Label fx:id="stepRoundLabel" text="—"
                            style="-fx-text-fill: #d4af37; -fx-font-size: 15px; -fx-font-weight: bold;"/>
                     <Label fx:id="stepActionLabel" text="—"
                            style="-fx-text-fill: white; -fx-font-size: 14px;"/>
-                    <Label fx:id="stepPotLabel" text="Pot : —"
+                    <Label fx:id="stepPotLabel" text="%replay.potEmpty"
                            style="-fx-text-fill: #7fcf9f; -fx-font-size: 13px;"/>
                 </VBox>
 
@@ -69,7 +69,7 @@
                 <!-- Graphique d'équité (peuplé par ReplayController) -->
                 <VBox fx:id="equityContainer" spacing="4"
                       style="-fx-background-color: #163d24; -fx-background-radius: 8px; -fx-padding: 14;">
-                    <Label text="Équité"
+                    <Label text="%replay.equity"
                            style="-fx-text-fill: #a09070; -fx-font-size: 11px;"/>
                 </VBox>
 
@@ -85,14 +85,14 @@
                     style="-fx-background-color: #1a4a2e; -fx-text-fill: white;
                            -fx-border-color: #2a7a4e; -fx-border-radius: 4px;
                            -fx-background-radius: 4px;"/>
-            <Button text="◀ Préc." onAction="#onPrevStep" prefWidth="90" prefHeight="36"
+            <Button text="%replay.prev" onAction="#onPrevStep" prefWidth="90" prefHeight="36"
                     style="-fx-background-color: #1a4a2e; -fx-text-fill: white;
                            -fx-border-color: #2a7a4e; -fx-border-radius: 4px;
                            -fx-background-radius: 4px; -fx-font-size: 12px;"/>
-            <Label fx:id="stepCounterLabel" text="Étape — / —"
+            <Label fx:id="stepCounterLabel" text="%replay.stepEmpty"
                    style="-fx-text-fill: #d4af37; -fx-font-size: 13px; -fx-font-weight: bold;
                           -fx-min-width: 110px; -fx-alignment: CENTER;"/>
-            <Button text="Suiv. ▶" onAction="#onNextStep" prefWidth="90" prefHeight="36"
+            <Button text="%replay.next" onAction="#onNextStep" prefWidth="90" prefHeight="36"
                     style="-fx-background-color: #1a4a2e; -fx-text-fill: white;
                            -fx-border-color: #2a7a4e; -fx-border-radius: 4px;
                            -fx-background-radius: 4px; -fx-font-size: 12px;"/>

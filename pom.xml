@@ -51,6 +51,12 @@
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-surefire-plugin</artifactId>
                 <version>3.5.2</version>
+                <configuration>
+                    <!-- Tests en français, indépendamment des réglages de l'utilisateur -->
+                    <systemPropertyVariables>
+                        <pokerbrain.lang>fr</pokerbrain.lang>
+                    </systemPropertyVariables>
+                </configuration>
             </plugin>
             <!-- Couverture des tests : rapport HTML dans target/site/jacoco après mvn verify -->
             <plugin>

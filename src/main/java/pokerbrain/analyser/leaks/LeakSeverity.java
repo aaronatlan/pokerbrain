@@ -24,7 +24,7 @@ public enum LeakSeverity {
 	}
 	
 	public String getLabel() {
-		return this.label;
+		return pokerbrain.I18n.t("severity." + name());
 	}
 
 }

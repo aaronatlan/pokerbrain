@@ -1,5 +1,6 @@
 package pokerbrain.ui;
 
+import pokerbrain.I18n;
 import pokerbrain.Log;
 
 import javafx.fxml.FXML;
@@ -68,7 +69,7 @@ public class ReplayController {
         heroCard1 = new CardView();
         heroCard2 = new CardView();
         heroCardsBox.getChildren().addAll(
-            new Label("Vos cartes : ") {{ setStyle("-fx-text-fill: #a09070; -fx-font-size: 11px;"); }},
+            new Label(I18n.t("replay.yourCards")) {{ setStyle("-fx-text-fill: #a09070; -fx-font-size: 11px;"); }},
             heroCard1, heroCard2
         );
         equityContainer.getChildren().add(0, heroCardsBox);
@@ -77,8 +78,8 @@ public class ReplayController {
         if (selected != null) {
             loadHand(selected);
         } else {
-            stepCounterLabel.setText("Aucune main sélectionnée");
-            adviceLabel.setText("Jouez une partie puis revenez ici.");
+            stepCounterLabel.setText(I18n.t("replay.noHand"));
+            adviceLabel.setText(I18n.t("replay.playFirst"));
         }
     }
 
@@ -123,20 +124,20 @@ public class ReplayController {
         }
 
         // Résultat de la main, affiché à la dernière étape
-        StringBuilder result = new StringBuilder("Résultat\n");
+        StringBuilder result = new StringBuilder(I18n.t("replay.result") + "\n");
         for (Map.Entry<String, Integer> e : h.getWinnings().entrySet()) {
             if (e.getValue() > 0) {
-                result.append("  ").append(names.getOrDefault(e.getKey(), e.getKey()))
-                      .append(" récupère ").append(e.getValue()).append(" jetons\n");
+                result.append("  ").append(I18n.t("replay.collects",
+                      names.getOrDefault(e.getKey(), e.getKey()), e.getValue())).append('\n');
             }
         }
         if (h.getHeroId() != null) {
             int net = replay.netResult(h.getHeroId());
-            result.append(String.format("  Votre bilan : %+d jetons (%+.1f BB)%n",
-                net, h.getBigBlind() > 0 ? net / (double) h.getBigBlind() : 0.0));
+            result.append("  ").append(I18n.t("replay.net",
+                net, h.getBigBlind() > 0 ? net / (double) h.getBigBlind() : 0.0)).append('\n');
         }
         if (replay.wentToShowdown()) {
-            result.append("\nCartes montrées\n");
+            result.append("\n").append(I18n.t("replay.shown")).append("\n");
             for (PlayerState ps : h.getInitialStates()) {
                 if (!replay.hasFolded(ps.getId()) && ps.getHoleCards().size() == 2) {
                     boolean won = h.getWinnings().getOrDefault(ps.getId(), 0) > 0;
@@ -147,12 +148,12 @@ public class ReplayController {
                 }
             }
         } else {
-            result.append("\nMain gagnée sans showdown.\n");
+            result.append("\n").append(I18n.t("replay.noShowdown")).append("\n");
         }
         resultText = result.toString().trim();
 
         if (actions.isEmpty()) {
-            stepCounterLabel.setText("Aucune action dans cette main");
+            stepCounterLabel.setText(I18n.t("replay.noAction"));
             adviceLabel.setText(resultText);
             return;
         }
@@ -173,7 +174,7 @@ public class ReplayController {
 
         stepRoundLabel.setText(action.getRound().toString());
         stepActionLabel.setText(action.getPlayer().getName() + " : " + describe(action));
-        stepPotLabel.setText("Pot : " + ctx.potBefore() + (ctx.toCall() > 0 ? "  |  à payer : " + ctx.toCall() : ""));
+        stepPotLabel.setText(I18n.t("replay.pot", ctx.potBefore()) + (ctx.toCall() > 0 ? I18n.t("replay.toCall", ctx.toCall()) : ""));
 
         boolean last = index == actions.size() - 1;
         // À la dernière étape on montre tout le board, y compris un éventuel runout après tapis
@@ -183,7 +184,7 @@ public class ReplayController {
             else                  communityCards[i].showEmpty();
         }
 
-        stepCounterLabel.setText("Étape " + (index + 1) + " / " + actions.size());
+        stepCounterLabel.setText(I18n.t("replay.step", index + 1, actions.size()));
         timeline.highlightEntry(index);
 
         ActionAdvice advice = adviceMap.get(index);
@@ -193,7 +194,7 @@ public class ReplayController {
             if (advice.getScore() >= 80)      color = "#2ecc71";
             else if (advice.getScore() >= 50) color = "#f39c12";
             else                              color = "#e74c3c";
-            text = "Score : " + advice.getScore() + "/100\n" + advice.getReasoning();
+            text = I18n.t("replay.score", advice.getScore()) + "\n" + advice.getReasoning();
             if (advice.getEquity() >= 0) {
                 equityChart.setHeroVillain(advice.getEquity() * 100);
             }

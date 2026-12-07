@@ -1,5 +1,6 @@
 package pokerbrain.ui;
 
+import pokerbrain.I18n;
 import javafx.fxml.FXML;
 import javafx.geometry.Side;
 import javafx.scene.chart.LineChart;
@@ -51,7 +52,7 @@ public class StatisticsController {
         statsChartContainer.getChildren().add(winrateChart);
 
         NumberAxis x = new NumberAxis();
-        x.setLabel("Mains");
+        x.setLabel(I18n.t("stats.axis.hands"));
         x.setForceZeroInRange(false);
         NumberAxis y = new NumberAxis();
         y.setLabel("BB");
@@ -73,9 +74,9 @@ public class StatisticsController {
         int step = Math.max(1, c.size() / MAX_CURVE_POINTS);
         XYChart.Series<Number, Number> total = new XYChart.Series<>(), sd = new XYChart.Series<>(),
             nsd = new XYChart.Series<>();
-        total.setName("Total");
-        sd.setName("Avec showdown");
-        nsd.setName("Sans showdown");
+        total.setName(I18n.t("stats.series.total"));
+        sd.setName(I18n.t("stats.series.showdown"));
+        nsd.setName(I18n.t("stats.series.noShowdown"));
         total.getData().add(new XYChart.Data<>(0, 0));
         sd.getData().add(new XYChart.Data<>(0, 0));
         nsd.getData().add(new XYChart.Data<>(0, 0));
@@ -93,7 +94,7 @@ public class StatisticsController {
         x.setTickUnit(Math.max(1, niceStep(c.size() / 8.0)));
 
         ResultsAnalysis.WinRate wr = ResultsAnalysis.winRate(hands, HERO);
-        winRateLabel.setText(wr.hands() < 2 ? "" : String.format("%+.1f ± %.1f BB/100 sur %d mains",
+        winRateLabel.setText(wr.hands() < 2 ? "" : I18n.t("stats.winrate",
             wr.bbPer100(), wr.ci95(), wr.hands()));
     }
 
@@ -108,7 +109,7 @@ public class StatisticsController {
     // Tableau par position
     private void showPositions(List<Hand> hands) {
         positionGrid.getChildren().clear();
-        String[] headers = {"Position", "Mains", "VPIP", "PFR", "BB/100"};
+        String[] headers = {I18n.t("stats.col.position"), I18n.t("stats.col.hands"), "VPIP", "PFR", "BB/100"};
         for (int c = 0; c < headers.length; c++) {
             positionGrid.add(cell(headers[c], "#a09070", true), c, 0);
         }
@@ -118,8 +119,8 @@ public class StatisticsController {
             String color = wr.bbPer100() >= 0 ? "#2ecc71" : "#e74c3c";
             positionGrid.add(cell(r.position().getCode(), "white", true), 0, row);
             positionGrid.add(cell(Integer.toString(r.hands()), "white", false), 1, row);
-            positionGrid.add(cell(String.format("%.0f%%", r.vpip()), "white", false), 2, row);
-            positionGrid.add(cell(String.format("%.0f%%", r.pfr()), "white", false), 3, row);
+            positionGrid.add(cell(I18n.t("common.percent0", r.vpip()), "white", false), 2, row);
+            positionGrid.add(cell(I18n.t("common.percent0", r.pfr()), "white", false), 3, row);
             positionGrid.add(cell(Double.isNaN(wr.ci95()) ? String.format("%+.0f", wr.bbPer100())
                 : String.format("%+.0f ± %.0f", wr.bbPer100(), wr.ci95()), color, false), 4, row);
             row++;
@@ -136,8 +137,8 @@ public class StatisticsController {
     @FXML
     private void onImportPokerStars() {
         FileChooser chooser = new FileChooser();
-        chooser.setTitle("Historiques PokerStars");
-        chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("Historiques (*.txt)", "*.txt"));
+        chooser.setTitle(I18n.t("stats.import.title"));
+        chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter(I18n.t("stats.import.filter"), "*.txt"));
         List<File> files = chooser.showOpenMultipleDialog(curveContainer.getScene().getWindow());
         if (files == null || files.isEmpty()) return;
         java.util.Set<String> known = new java.util.HashSet<>();
@@ -153,12 +154,12 @@ public class StatisticsController {
                     added++;
                 }
             } catch (IOException e) {
-                exportLabel.setText("Lecture impossible : " + f.getName());
+                exportLabel.setText(I18n.t("stats.import.unreadable", f.getName()));
                 return;
             }
         }
-        exportLabel.setText(added + " mains importées" + (duplicates > 0 ? ", " + duplicates + " déjà présentes" : "")
-            + (skipped > 0 ? ", " + skipped + " ignorées (hors Hold'em No Limit ou incomplètes)" : ""));
+        exportLabel.setText(I18n.t("stats.import.done", added) + (duplicates > 0 ? I18n.t("stats.import.duplicates", duplicates) : "")
+            + (skipped > 0 ? I18n.t("stats.import.skipped", skipped) : ""));
         clearLeaks();
         loadFromHistory();
     }
@@ -166,14 +167,14 @@ public class StatisticsController {
     @FXML
     private void onExportCsv() {
         DirectoryChooser chooser = new DirectoryChooser();
-        chooser.setTitle("Dossier d'export");
+        chooser.setTitle(I18n.t("stats.export.title"));
         File dir = chooser.showDialog(curveContainer.getScene().getWindow());
         if (dir == null) return;
         try {
             int n = HandExporter.export(SessionData.getAllHands(), dir.toPath());
-            exportLabel.setText(n + " mains exportées (hands.csv, actions.csv)");
+            exportLabel.setText(I18n.t("stats.export.done", n));
         } catch (IOException e) {
-            exportLabel.setText("Export impossible : " + e.getMessage());
+            exportLabel.setText(I18n.t("stats.export.failed", e.getMessage()));
         }
     }
 
@@ -184,11 +185,10 @@ public class StatisticsController {
         showPositions(hands);
         if (hands.isEmpty()) {
             handsPlayedLabel.setText("0");
-            totalGainLabel.setText("Aucune main");
+            totalGainLabel.setText(I18n.t("stats.noHand"));
             biggestHandLabel.setText("—");
-            addLeak(false, "Aucune donnée",
-                "Jouez une partie pour voir vos statistiques.\n"
-                + "Les mains sont sauvegardées dans " + SessionData.getHistoryManager().getHistoryDir());
+            addLeak(false, I18n.t("stats.noData"),
+                I18n.t("stats.noData.desc", SessionData.getHistoryManager().getHistoryDir()));
             return;
         }
 
@@ -203,7 +203,7 @@ public class StatisticsController {
             if (!"hero".equals(h.getHeroId()) || h.getBigBlind() <= 0) continue;
             best = Math.max(best, new HandReplay(h).netResult("hero") / (double) h.getBigBlind());
         }
-        biggestHandLabel.setText(best > 0 ? String.format("+%.1f BB", best) : "Aucun gain");
+        biggestHandLabel.setText(best > 0 ? String.format(I18n.locale(), "+%.1f BB", best) : I18n.t("stats.noWin"));
 
         clearLeaks();
         List<Leak> leaks = LeakDetector.detect(stats);
@@ -213,18 +213,18 @@ public class StatisticsController {
                     leak.getMessage() + "\n" + leak.getSuggestion());
         }
         if (leaks.isEmpty()) {
-            addLeak(false, "Aucun leak détecté", "Votre jeu semble solide !");
+            addLeak(false, I18n.t("stats.noLeak"), I18n.t("stats.noLeak.desc"));
         }
     }
 
     public void loadStats(double vpip, double pfr, double threeBet,
                           double wtsd, double wsd, double bbPer100,
                           int handsPlayed, double totalGain) {
-        vpipLabel.setText(String.format("%.0f%%", vpip));
-        pfrLabel.setText(String.format("%.0f%%", pfr));
-        threeBetLabel.setText(String.format("%.0f%%", threeBet));
-        wtsdLabel.setText(String.format("%.0f%%", wtsd));
-        wsdLabel.setText(String.format("%.0f%%", wsd));
+        vpipLabel.setText(I18n.t("common.percent0", vpip));
+        pfrLabel.setText(I18n.t("common.percent0", pfr));
+        threeBetLabel.setText(I18n.t("common.percent0", threeBet));
+        wtsdLabel.setText(I18n.t("common.percent0", wtsd));
+        wsdLabel.setText(I18n.t("common.percent0", wsd));
         bbPer100Label.setText(String.format("%+.1f", bbPer100));
         // BB/100 en vert si positif, rouge si négatif
         bbPer100Label.setStyle("-fx-text-fill: " + (bbPer100 >= 0 ? "#2ecc71" : "#e74c3c")

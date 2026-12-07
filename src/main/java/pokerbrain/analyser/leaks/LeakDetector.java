@@ -1,5 +1,6 @@
 package pokerbrain.analyser.leaks;
 
+import pokerbrain.I18n;
 import pokerbrain.analyser.statistics.PlayerStatistics;
 
 import java.util.ArrayList;
@@ -36,52 +37,33 @@ public class LeakDetector {
     public static List<Leak> detect(PlayerStatistics stats){
     	List<Leak> leaks = new ArrayList<>();
     	if (stats.getHandsPlayed() < MIN_HANDS) {
-            leaks.add(new Leak(LeakSeverity.INFO, "Échantillon",
-                stats.getHandsPlayed(), MIN_HANDS,
-                "Seulement " + stats.getHandsPlayed() + " mains analysées",
-                "Jouez au moins " + MIN_HANDS + " mains pour une analyse fiable."
-            ));
+            leaks.add(new Leak(LeakSeverity.INFO, I18n.t("leak.sample"), stats.getHandsPlayed(), MIN_HANDS, I18n.t("leak.1", stats.getHandsPlayed()), I18n.t("leak.2", MIN_HANDS)));
         }
     	
     	//Analyse VPIP
     	double vpip = stats.getVPIP();
         if (vpip > 40) {
-        	leaks.add(new Leak(LeakSeverity.CRITICAL, "VPIP", vpip, VPIP_MAX,
-                 "VPIP beaucoup trop élevé - vous jouez trop de mains",
-                 "Resserrez votre range preflop. Foldez les mains faibles (ex: K5o, J3o)."));
+        	leaks.add(new Leak(LeakSeverity.CRITICAL, "VPIP", vpip, VPIP_MAX, I18n.t("leak.3"), I18n.t("leak.4")));
         } else if (vpip > VPIP_MAX) {
-            leaks.add(new Leak(LeakSeverity.WARNING, "VPIP", vpip, VPIP_MAX,
-                 "VPIP légèrement trop élevé",
-                 "Éliminez les mains marginales (c'est a dire moyenne) en early position (quand vous parlez en 1er)"));
+            leaks.add(new Leak(LeakSeverity.WARNING, "VPIP", vpip, VPIP_MAX, I18n.t("leak.5"), I18n.t("leak.6")));
         } else if (vpip < 15) {
-            leaks.add(new Leak(LeakSeverity.WARNING, "VPIP", vpip, VPIP_MIN,
-                 "VPIP trop bas - vous jouez trop serré (nit)",
-                 "N'ayez pas peur de tenter votre chance avec des cartes qui se suivent (comme 8 et 9 de la même couleur) quand vous parlez dans les derniers autour de la table. C'est le meilleur moment pour voler le pot !"));
+            leaks.add(new Leak(LeakSeverity.WARNING, "VPIP", vpip, VPIP_MIN, I18n.t("leak.7"), I18n.t("leak.8")));
         }
 
         //PFR 
         double pfr = stats.getPFR();
         if (pfr < 8) {
-            leaks.add(new Leak(LeakSeverity.CRITICAL, "PFR", pfr, PFR_MIN,
-                 "PFR beaucoup trop bas - vous vous contentez de suivre la mise de départ.",
-                 "Si vous décidez de jouer une main, faites-le en relançant plutôt qu'en payant simplement."));
+            leaks.add(new Leak(LeakSeverity.CRITICAL, "PFR", pfr, PFR_MIN, I18n.t("leak.9"), I18n.t("leak.10")));
         } else if (pfr < PFR_MIN) {
-            leaks.add(new Leak(LeakSeverity.WARNING, "PFR", pfr, PFR_MIN,
-                 "PFR un peu bas - pas assez d'initiative preflop",
-                 "Relancez plus souvent, surtout en position (BTN, CO)."));
+            leaks.add(new Leak(LeakSeverity.WARNING, "PFR", pfr, PFR_MIN, I18n.t("leak.11"), I18n.t("leak.12")));
         } else if (pfr > 30) {
-            leaks.add(new Leak(LeakSeverity.WARNING, "PFR", pfr, PFR_MAX,
-                 "PFR trop élevé - trop de raises preflop",
-                 "Resserrez vos ranges d'open en early position."));
+            leaks.add(new Leak(LeakSeverity.WARNING, "PFR", pfr, PFR_MAX, I18n.t("leak.13"), I18n.t("leak.14")));
         }
 
         //Gap VPIP-PFR
         double gap = vpip - pfr;
         if (gap > 10) {
-            leaks.add(new Leak(LeakSeverity.WARNING, "VPIP-PFR Gap",
-                 gap, 5.0,
-                 "Écart VPIP-PFR trop grand - trop de limps/calls passifs",
-                 "Transformez vos flat calls en raises ou en folds. C'est à dire plutot que de simplement payer à chaque fois, prenez une décision plus impactante comme relancer ou bien se coucher"));
+            leaks.add(new Leak(LeakSeverity.WARNING, "VPIP-PFR Gap", gap, 5.0, I18n.t("leak.15"), I18n.t("leak.16")));
         }
 
         //AF (seulement avec assez d'actions postflop pour que le ratio ait un sens)
@@ -90,37 +72,25 @@ public class LeakDetector {
         if (!enoughPostflop) {
             // pas d'alerte AF
         } else if (af < 1.0) {
-            leaks.add(new Leak(LeakSeverity.CRITICAL, "AF", af, AF_MIN,
-                 "Aggression Factor très bas - jeu trop passif postflop",
-                 "Misez et relancez plus souvent avec vos bonnes mains et semi-bluffs."));
+            leaks.add(new Leak(LeakSeverity.CRITICAL, "AF", af, AF_MIN, I18n.t("leak.17"), I18n.t("leak.18")));
         } else if (af < AF_MIN) {
-            leaks.add(new Leak(LeakSeverity.WARNING, "AF", af, AF_MIN,
-                 "Aggression Factor un peu bas",
-                 "Augmentez vos c-bets et value-bets."));
+            leaks.add(new Leak(LeakSeverity.WARNING, "AF", af, AF_MIN, I18n.t("leak.19"), I18n.t("leak.20")));
         } else if (af > 5.0) {
-            leaks.add(new Leak(LeakSeverity.WARNING, "AF", af, AF_MAX,
-                 "Aggression Factor trop élevé - trop de bluffs",
-                 "Réduisez la fréquence de bluff, surtout sur river."));
+            leaks.add(new Leak(LeakSeverity.WARNING, "AF", af, AF_MAX, I18n.t("leak.21"), I18n.t("leak.22")));
         }
 
         //WTSD
         double wtsd = stats.getWTSD();
         if (wtsd > 40 && stats.getHandsPlayed() >= MIN_HANDS) {
-            leaks.add(new Leak(LeakSeverity.WARNING, "WTSD", wtsd, WTSD_MAX,
-                 "WTSD trop élevé - vous allez trop souvent au showdown",
-                 "Foldez plus sur river face à des mises fortes avec des mains marginales."));
+            leaks.add(new Leak(LeakSeverity.WARNING, "WTSD", wtsd, WTSD_MAX, I18n.t("leak.23"), I18n.t("leak.24")));
         } else if (wtsd < 20 && stats.getHandsPlayed() >= MIN_HANDS) {
-            leaks.add(new Leak(LeakSeverity.INFO, "WTSD", wtsd, WTSD_MIN,
-                 "WTSD bas - vous foldez beaucoup avant le showdown",
-                 "Vérifiez que vous ne foldez pas trop face à des bluffs."));
+            leaks.add(new Leak(LeakSeverity.INFO, "WTSD", wtsd, WTSD_MIN, I18n.t("leak.25"), I18n.t("leak.26")));
         }
 
         //WSD
         double wsd = stats.getWSD();
         if (wsd < 45 && stats.getWentToShowDown() >= 10) {
-            leaks.add(new Leak(LeakSeverity.WARNING, "WSD", wsd, WSD_MIN,
-                 "WSD bas - vous perdez souvent au showdown",
-                 "Améliorez votre sélection de mains pour le showdown."));
+            leaks.add(new Leak(LeakSeverity.WARNING, "WSD", wsd, WSD_MIN, I18n.t("leak.27"), I18n.t("leak.28")));
         }
 
         // Trier par sévérité décroissante

@@ -22,10 +22,10 @@
         <HBox alignment="CENTER_LEFT" spacing="12"
               style="-fx-background-color: #0a2e18; -fx-padding: 14 20 14 20;">
             <Label text="📈" style="-fx-font-size: 20px;"/>
-            <Label text="Statistiques"
+            <Label text="%stats.title"
                    style="-fx-font-size: 18px; -fx-font-weight: bold; -fx-text-fill: white;"/>
             <Region HBox.hgrow="ALWAYS"/>
-            <Button text="← Menu" onAction="#onBackToMenu"
+            <Button text="%common.menu" onAction="#onBackToMenu"
                     style="-fx-background-color: transparent; -fx-text-fill: #a09070;
                            -fx-border-color: #a09070; -fx-border-radius: 4px;
                            -fx-padding: 4 12 4 12; -fx-font-size: 12px;"/>
@@ -44,7 +44,7 @@
                 <!-- Colonne 1 : stats VPIP/PFR -->
                 <VBox spacing="12" HBox.hgrow="ALWAYS"
                       style="-fx-background-color: #163d24; -fx-background-radius: 8px; -fx-padding: 16;">
-                    <Label text="Statistiques de base"
+                    <Label text="%stats.basic"
                            style="-fx-text-fill: #d4af37; -fx-font-size: 13px; -fx-font-weight: bold;"/>
                     <Separator style="-fx-background-color: #1a5c32;"/>
 
@@ -67,7 +67,7 @@
                             <Label text="3-Bet%" style="-fx-text-fill: #a09070; -fx-font-size: 11px;"/>
                             <Label fx:id="threeBetLabel" text="—"
                                    style="-fx-text-fill: white; -fx-font-size: 24px; -fx-font-weight: bold;"/>
-                            <Label text="Fréquence 3-bet"
+                            <Label text="%stats.3betDesc"
                                    style="-fx-text-fill: #3a6640; -fx-font-size: 10px;"/>
                         </VBox>
                     </HBox>
@@ -105,35 +105,35 @@
                     <Separator style="-fx-background-color: #1a5c32;"/>
                     <VBox spacing="6">
                         <HBox spacing="8" alignment="CENTER_LEFT">
-                            <Label text="Mains jouées :"
+                            <Label text="%stats.handsPlayed"
                                    style="-fx-text-fill: #a09070; -fx-font-size: 12px;"/>
                             <Label fx:id="handsPlayedLabel" text="—"
                                    style="-fx-text-fill: white; -fx-font-size: 12px; -fx-font-weight: bold;"/>
                         </HBox>
                         <HBox spacing="8" alignment="CENTER_LEFT">
-                            <Label text="Gain total :"
+                            <Label text="%stats.totalGain"
                                    style="-fx-text-fill: #a09070; -fx-font-size: 12px;"/>
                             <Label fx:id="totalGainLabel" text="—"
                                    style="-fx-text-fill: #7fcf9f; -fx-font-size: 12px; -fx-font-weight: bold;"/>
                         </HBox>
                         <HBox spacing="8" alignment="CENTER_LEFT">
-                            <Label text="Plus grosse main :"
+                            <Label text="%stats.biggest"
                                    style="-fx-text-fill: #a09070; -fx-font-size: 12px;"/>
                             <Label fx:id="biggestHandLabel" text="—"
                                    style="-fx-text-fill: white; -fx-font-size: 12px;"/>
                         </HBox>
                     </VBox>
-                    <Button text="Charger des données" onAction="#onLoadData"
+                    <Button text="%stats.load" onAction="#onLoadData"
                             prefHeight="36" maxWidth="Infinity"
                             style="-fx-background-color: #1a4a2e; -fx-text-fill: white;
                                    -fx-border-color: #2a7a4e; -fx-border-radius: 5px;
                                    -fx-background-radius: 5px; -fx-font-size: 12px;"/>
-                    <Button text="Exporter en CSV" onAction="#onExportCsv"
+                    <Button text="%stats.export" onAction="#onExportCsv"
                             prefHeight="36" maxWidth="Infinity"
                             style="-fx-background-color: #1a4a2e; -fx-text-fill: white;
                                    -fx-border-color: #2a7a4e; -fx-border-radius: 5px;
                                    -fx-background-radius: 5px; -fx-font-size: 12px;"/>
-                    <Button text="Importer PokerStars" onAction="#onImportPokerStars"
+                    <Button text="%stats.import" onAction="#onImportPokerStars"
                             prefHeight="36" maxWidth="Infinity"
                             style="-fx-background-color: #1a4a2e; -fx-text-fill: white;
                                    -fx-border-color: #2a7a4e; -fx-border-radius: 5px;
@@ -149,7 +149,7 @@
                 <VBox fx:id="curveContainer" spacing="8" HBox.hgrow="ALWAYS"
                       style="-fx-background-color: #163d24; -fx-background-radius: 8px; -fx-padding: 16;">
                     <HBox alignment="CENTER_LEFT" spacing="10">
-                        <Label text="Courbe de gains (BB)"
+                        <Label text="%stats.curve"
                                style="-fx-text-fill: #d4af37; -fx-font-size: 13px; -fx-font-weight: bold;"/>
                         <Region HBox.hgrow="ALWAYS"/>
                         <Label fx:id="winRateLabel" style="-fx-text-fill: #a09070; -fx-font-size: 11px;"/>
@@ -158,11 +158,11 @@
                 </VBox>
                 <VBox spacing="8" prefWidth="380" minWidth="340"
                       style="-fx-background-color: #163d24; -fx-background-radius: 8px; -fx-padding: 16;">
-                    <Label text="Par position"
+                    <Label text="%stats.byPosition"
                            style="-fx-text-fill: #d4af37; -fx-font-size: 13px; -fx-font-weight: bold;"/>
                     <Separator style="-fx-background-color: #1a5c32;"/>
                     <GridPane fx:id="positionGrid" hgap="14" vgap="6"/>
-                    <Label text="BB/100 ± intervalle de confiance à 95 %. Il faut des milliers de mains pour qu'un winrate par position soit fiable."
+                    <Label text="%stats.positionNote"
                            wrapText="true" style="-fx-text-fill: #3a6640; -fx-font-size: 10px;"/>
                 </VBox>
             </HBox>
@@ -170,7 +170,7 @@
             <!-- Zone des leaks détectés -->
             <VBox spacing="10"
                   style="-fx-background-color: #163d24; -fx-background-radius: 8px; -fx-padding: 16;">
-                <Label text="Leaks détectés"
+                <Label text="%stats.leaks"
                        style="-fx-text-fill: #d4af37; -fx-font-size: 13px; -fx-font-weight: bold;"/>
                 <Separator style="-fx-background-color: #1a5c32;"/>
                 <VBox fx:id="leaksContainer" spacing="8"/>
@@ -179,7 +179,7 @@
             <!-- Graphique (peuplé par StatisticsController) -->
             <VBox fx:id="statsChartContainer" VBox.vgrow="ALWAYS"
                   style="-fx-background-color: #163d24; -fx-background-radius: 8px; -fx-padding: 16;">
-                <Label text="Profil de jeu"
+                <Label text="%stats.profile"
                        style="-fx-text-fill: #d4af37; -fx-font-size: 13px; -fx-font-weight: bold;"/>
                 <Separator style="-fx-background-color: #1a5c32;"/>
             </VBox>
