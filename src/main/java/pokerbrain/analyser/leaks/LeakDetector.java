@@ -84,9 +84,12 @@ public class LeakDetector {
                  "Transformez vos flat calls en raises ou en folds. C'est à dire plutot que de simplement payer à chaque fois, prenez une décision plus impactante comme relancer ou bien se coucher"));
         }
 
-        //AF 
+        //AF (seulement avec assez d'actions postflop pour que le ratio ait un sens)
         double af = stats.getAF();
-        if (af < 1.0) {
+        boolean enoughPostflop = stats.getCallCount() + stats.getAgressiveCount() >= 10;
+        if (!enoughPostflop) {
+            // pas d'alerte AF
+        } else if (af < 1.0) {
             leaks.add(new Leak(LeakSeverity.CRITICAL, "AF", af, AF_MIN,
                  "Aggression Factor très bas - jeu trop passif postflop",
                  "Misez et relancez plus souvent avec vos bonnes mains et semi-bluffs."));

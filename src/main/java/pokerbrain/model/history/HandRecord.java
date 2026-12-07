@@ -1,5 +1,6 @@
 package pokerbrain.model.history;
 
+import pokerbrain.Log;
 import pokerbrain.engine.PokerGame;
 import pokerbrain.model.game.Action;
 import pokerbrain.model.game.Player;
@@ -10,53 +11,52 @@ import java.util.Map;
 import java.util.Objects;
 
 /**
- * Enregistreur de main en temps réel — bridge entre PokerGame et Hand.Builder.
+ * Enregistreur de main en temps réel : pont entre PokerGame et Hand.Builder.
  *
- * Branché sur PokerGame, il capture chaque action et chaque GameState au fil du jeu et buildHand() produit l'objet immuable à la fin
+ * À créer juste après game.startNewHand(). Il capture l'état initial des joueurs
+ * (stack de début de main, avant les blindes), puis chaque action et le GameState
+ * qui en résulte. buildHand() produit l'objet immuable à la fin de la main.
  *
  * USAGE :
  *   HandRecord recorder = new HandRecord(game, "hero-id");
- *   // ... après chaque action dans le jeu ...
- *   recorder.recordAction(action);
- *   // ... à la fin de la main ...
- *   Hand hand = recorder.buildHand(winnings);
+ *   recorder.recordAction(game.applyAction(...));
+ *   Hand hand = recorder.buildHand(game.getHandWinnings());
  */
-
-public final class HandRecord{
+public final class HandRecord {
   private final Hand.Builder builder;
   private final PokerGame game;
+  private final List<Player> handPlayers;
 
-  //Constructeur
   public HandRecord(PokerGame game, String heroId) {
     Objects.requireNonNull(game, "Game ne peut pas être null");
     this.game = game;
-    this.builder = new Hand.Builder().heroId(heroId).smallBlind(game.getSmallBlind()).bigBlind(game.getBigBlind());
+    this.builder = new Hand.Builder().heroId(heroId)
+        .smallBlind(game.getSmallBlind()).bigBlind(game.getBigBlind());
 
-    // Snapshot initial des joueurs
+    // Seuls les joueurs qui ont des cartes dans cette main sont enregistrés
+    Map<Player, Integer> starting = game.getStartingStacks();
+    this.handPlayers = new ArrayList<>();
     List<PlayerState> initStates = new ArrayList<>();
     for (Player player : game.getPlayers()) {
-      initStates.add(PlayerState.of(player));
+      if (starting.containsKey(player)) {
+        handPlayers.add(player);
+        initStates.add(PlayerState.of(player, starting.get(player)));
+      }
     }
     this.builder.initialStates(initStates);
-    this.builder.players(new ArrayList<>(game.getPlayers()));
+    this.builder.players(new ArrayList<>(handPlayers));
   }
 
   public void recordAction(Action action) {
-    System.out.println("[HandRecord] Enregistrement Action : " + action.getPlayer().getName() + " -> " + action.getType() + " (" + action.getAmount() + ")");//log
     builder.addAction(action);
     List<PlayerState> playerStates = new ArrayList<>();
-    for (Player player : game.getPlayers()) {
+    for (Player player : handPlayers) {
       playerStates.add(PlayerState.of(player));
     }
 
     String currentId = null;
     if (!game.isRoundComplete() && !game.isHandOver()) {
-      try {
-        currentId = game.getCurrentPlayer().getId();
-      } catch (Exception e) {
-        //Round terminé entre-temps
-        System.out.println("[HandRecord] Exception levée: " + e.toString());//log
-      }
+      currentId = game.getCurrentPlayer().getId();
     }
 
     GameState gs = new GameState.Builder()
@@ -69,23 +69,27 @@ public final class HandRecord{
             .currentBetLevel(game.getCurrentBetLevel())
             .lastAction(action)
             .build();
-        builder.addGameState(gs);
-    System.out.println("[HandRecord] Snapshot créé - Round: " + game.getCurrentRound() + " | Pot Total: " + game.getTotalPot() + " | Joueurs actifs: " + playerStates.size());//log
+    builder.addGameState(gs);
+    Log.debug("HandRecord", action + " | pot " + game.getTotalPot());
   }
 
+  /**
+   * Finalise la main.
+   * @param winnings jetons récupérés par joueur (PokerGame.getHandWinnings())
+   */
   public Hand buildHand(Map<Player, Integer> winnings) {
     builder.board(game.getBoard());
     if (winnings != null) {
       for (Map.Entry<Player, Integer> entry : winnings.entrySet()) {
-        builder.addWinning(entry.getKey().getId(), entry.getValue());
+        if (entry.getValue() > 0) {
+          builder.addWinning(entry.getKey().getId(), entry.getValue());
+        }
       }
     }
-    System.out.println("[HandRecord] Finalisation de la main : " + builder.getActions().size() + " actions et " + builder.getGameStates().size() + " snapshots enregistrés.");//log
     return builder.build();
   }
 
-  //Finalise sans informations de gains au cas pù
   public Hand buildHand() {
-    return buildHand(null);
+    return buildHand(game.getHandWinnings());
   }
 }

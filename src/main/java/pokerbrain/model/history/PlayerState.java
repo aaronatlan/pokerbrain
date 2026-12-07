@@ -38,11 +38,15 @@ public class PlayerState{
     this.holeCards = Collections.unmodifiableList(new ArrayList<>(holeCards));
   }
 
-  //Méthode pricnpale : crée un snapshot depuis un Player mutable
+  // Méthode principale : crée un snapshot depuis un Player mutable
   public static PlayerState of(Player joueur) {
-    System.out.println("[PlayerState] Snapshot créé pour " + joueur.getName() + " | Stack: " + joueur.getStack() + " | Cartes: " + joueur.getHoleCards());//log
+    return of(joueur, joueur.getStack());
+  }
+
+  // Snapshot avec un stack donné (ex : stack de début de main, avant les blindes)
+  public static PlayerState of(Player joueur, int stack) {
     return new PlayerState(
-            joueur.getId(), joueur.getName(), joueur.getStack(), joueur.getCurrentBet(),
+            joueur.getId(), joueur.getName(), stack, joueur.getCurrentBet(),
             joueur.getStatus(), joueur.getPosition(), joueur.getSeat(),
             joueur.getHoleCards()
     );
