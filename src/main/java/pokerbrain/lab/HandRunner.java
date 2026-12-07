@@ -38,5 +38,8 @@ public final class HandRunner {
                 game.applyAction(game.getValidActions().contains(ActionType.CHECK) ? ActionType.CHECK : ActionType.FOLD);
             }
         }
+        for (Agent agent : new java.util.LinkedHashSet<>(agents.values())) {
+            agent.handFinished(game);
+        }
     }
 }

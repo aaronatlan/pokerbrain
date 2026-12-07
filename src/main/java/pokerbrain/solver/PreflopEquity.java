@@ -32,6 +32,47 @@ public final class PreflopEquity {
     }
 
     public double equity(int i, int j) { return equity[i][j]; }
+
+    /** Équité de chaque classe contre une main au hasard. */
+    public double vsRandom(int i) {
+        double num = 0, den = 0;
+        for (int j = 0; j < HandClass.COUNT; j++) {
+            num += weight[i][j] * equity[i][j];
+            den += weight[i][j];
+        }
+        return num / den;
+    }
+
+    private volatile int[] ranking;
+
+    /** Classes triées de la plus forte à la plus faible (équité contre une main au hasard). */
+    public int[] ranking() {
+        int[] r = ranking;
+        if (r != null) return r;
+        Integer[] order = new Integer[HandClass.COUNT];
+        for (int i = 0; i < order.length; i++) order[i] = i;
+        java.util.Arrays.sort(order, (a, b) -> Double.compare(vsRandom(b), vsRandom(a)));
+        r = new int[order.length];
+        for (int i = 0; i < r.length; i++) r[i] = order[i];
+        return ranking = r;
+    }
+
+    /**
+     * Range des meilleures mains couvrant une fraction des 1326 combinaisons
+     * (la dernière classe est prise partiellement). Poids par classe entre 0 et 1.
+     */
+    public double[] topRange(double fraction) {
+        double[] w = new double[HandClass.COUNT];
+        double target = Math.max(0, Math.min(1, fraction)) * 1326, taken = 0;
+        for (int c : ranking()) {
+            if (taken >= target) break;
+            int n = HandClass.combos(c).length;
+            double part = Math.min(1, (target - taken) / n);
+            w[c] = part;
+            taken += part * n;
+        }
+        return w;
+    }
     public int weight(int i, int j)    { return weight[i][j]; }
 
     // ── Chargement ──────────────────────────────────────────────────────────

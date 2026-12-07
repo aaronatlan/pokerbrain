@@ -12,7 +12,7 @@ public final class Agents {
 
     private Agents() {}
 
-    public static final List<String> NAMES = List.of("tag", "fish", "lag", "pushfold");
+    public static final List<String> NAMES = List.of("tag", "fish", "lag", "pushfold", "adaptive", "adaptive-static");
 
     public static Arena.AgentFactory byName(String kind, int[] lookupTable, int mcIterations) {
         String k = kind.toLowerCase();
@@ -20,6 +20,14 @@ public final class Agents {
             case "tag"  -> profileBot(BotProfileFactory.createTightAggressive(), "TAG", lookupTable, mcIterations);
             case "fish" -> profileBot(BotProfileFactory.createCallingStation(), "Calling station", lookupTable, mcIterations);
             case "lag"  -> profileBot(BotProfileFactory.createLooseAggressive(), "LAG", lookupTable, mcIterations);
+            case "adaptive" -> {
+                Arena.AgentFactory tag = byName("tag", lookupTable, mcIterations);
+                yield (id, seed) -> new AdaptiveAgent(id, tag.apply(id, seed), lookupTable, seed);
+            }
+            case "adaptive-static" -> {
+                Arena.AgentFactory tag = byName("tag", lookupTable, mcIterations);
+                yield (id, seed) -> new AdaptiveAgent(id, tag.apply(id, seed), lookupTable, seed, false);
+            }
             case "pushfold" -> {
                 Arena.AgentFactory tag = byName("tag", lookupTable, mcIterations);
                 yield (id, seed) -> new PushFoldAgent(tag.apply(id, seed), seed ^ 0x5DEECE66DL);

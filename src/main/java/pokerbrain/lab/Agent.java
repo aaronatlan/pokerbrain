@@ -14,6 +14,9 @@ public interface Agent {
 
     Action decide(PokerGame game, Player me);
 
-    /** Appelé en fin de main, pour les agents qui apprennent de leurs adversaires. */
-    default void observe(pokerbrain.model.history.Hand hand) {}
+    /**
+     * Appelé en fin de main avec la partie encore dans son état final
+     * (historique des actions, board), pour les agents qui apprennent de leurs adversaires.
+     */
+    default void handFinished(PokerGame game) {}
 }
