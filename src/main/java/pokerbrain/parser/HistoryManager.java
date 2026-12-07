@@ -6,6 +6,7 @@ import pokerbrain.model.history.Hand;
 
 import java.io.IOException;
 import java.nio.file.*;
+import java.nio.file.attribute.FileTime;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -46,10 +47,22 @@ public final class HistoryManager {
 
   private final Path historyDir;
 
+  /**
+   * Cache des fichiers déjà lus : un fichier n'est relu que si sa date de modification
+   * ou sa taille a changé. Les statistiques et la liste des mains, rouvertes à chaque
+   * passage dans le menu, ne reparsent ainsi que le fichier du jour.
+   */
+  private record CachedFile(FileTime modified, long size, List<Hand> hands) {}
+  private final Map<Path, CachedFile> cache = new HashMap<>();
+  private int parses;
+
   //Constructeur qui va créer le dossier d'historique dans le home de l'utilisateur.
   public HistoryManager() {
-    String userHome = System.getProperty("user.home");
-    this.historyDir = Paths.get(userHome, DIR_NAME, HISTORY_DIR);
+    this(Paths.get(System.getProperty("user.home"), DIR_NAME, HISTORY_DIR));
+  }
+
+  public HistoryManager(Path historyDir) {
+    this.historyDir = historyDir;
     Log.debug("[HistoryManager] Dossier d'historique initialisé et valide : " + historyDir.toAbsolutePath());
     try {
       Files.createDirectories(historyDir);
@@ -103,14 +116,28 @@ public final class HistoryManager {
     return loadFile(filePath);
   }
 
-  //Charger les mains d'un fichier donné
-  private List<Hand> loadFile(Path file) {
+  //Charger les mains d'un fichier donné (depuis le cache s'il n'a pas changé)
+  private synchronized List<Hand> loadFile(Path file) {
     try {
-      return HandHistoryParser.parseFileLenient(file);
+      FileTime modified = Files.getLastModifiedTime(file);
+      long size = Files.size(file);
+      CachedFile cached = cache.get(file);
+      if (cached != null && cached.modified().equals(modified) && cached.size() == size) {
+        return cached.hands();
+      }
+      List<Hand> hands = List.copyOf(HandHistoryParser.parseFileLenient(file));
+      parses++;
+      cache.put(file, new CachedFile(modified, size, hands));
+      return hands;
     } catch (Exception e) {
       Log.warn("[HistoryManager] Erreur lecture " + file + " : " + e.getMessage());
       return Collections.emptyList();
     }
+  }
+
+  /** Nombre de fichiers effectivement parsés depuis la création (pour les tests du cache). */
+  public synchronized int parseCount() {
+    return parses;
   }
 
   //Informations des mains
@@ -136,16 +163,7 @@ public final class HistoryManager {
   public int countAllHands() {
     int count = 0;
     for (Path file : listHistoryFiles()) {
-      try {
-        String content = new String(Files.readAllBytes(file));
-        // Compter les blocs séparés par ---
-        String[] blocks = content.split("\\n---\\s*\\n");
-        for (String block : blocks) {
-          if (!block.trim().isEmpty()) count++;
-        }
-      } catch (IOException e) {
-        // Ignorer les fichiers illisibles
-      }
+      count += loadFile(file).size();
     }
     return count;
   }
