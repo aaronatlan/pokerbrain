@@ -15,6 +15,8 @@
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <javafx.version>21.0.5</javafx.version>
         <junit.version>5.11.3</junit.version>
+        <!-- mvn javafx:run -Dpokerbrain.debug=true pour afficher les logs de debug -->
+        <pokerbrain.debug>false</pokerbrain.debug>
     </properties>
 
     <dependencies>
@@ -55,6 +57,9 @@
                 <version>0.0.8</version>
                 <configuration>
                     <mainClass>pokerbrain/pokerbrain.MainApp</mainClass>
+                    <options>
+                        <option>-Dpokerbrain.debug=${pokerbrain.debug}</option>
+                    </options>
                 </configuration>
             </plugin>
         </plugins>
