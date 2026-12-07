@@ -1,0 +1,70 @@
+name: Release
+
+# Un tag v1.2.3 construit les installeurs (macOS, Windows, Linux) et les attache à une release GitHub.
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  package:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            type: dmg
+          - os: windows-latest
+            type: msi
+          - os: ubuntu-latest
+            type: deb
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - name: Tests and runtime image
+        run: mvn -B verify javafx:jlink
+
+      - name: Version
+        id: version
+        shell: bash
+        run: |
+          v="${GITHUB_REF_NAME#v}"
+          [[ "$v" =~ ^[0-9]+(\.[0-9]+){0,2}$ ]] || v="0.0.0"
+          echo "value=$v" >> "$GITHUB_OUTPUT"
+
+      - name: Installer
+        shell: bash
+        run: |
+          extra=()
+          case "${{ matrix.type }}" in
+            msi) extra=(--win-menu --win-shortcut --win-dir-chooser) ;;
+            deb) extra=(--linux-shortcut) ;;
+          esac
+          jpackage --type ${{ matrix.type }} \
+            --runtime-image target/pokerbrain \
+            --module pokerbrain/pokerbrain.MainApp \
+            --name PokerBrain \
+            --app-version "${{ steps.version.outputs.value }}" \
+            --description "Texas Hold'em trainer" \
+            --vendor "Aaron Atlan" \
+            --dest dist "${extra[@]}"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pokerbrain-${{ matrix.type }}
+          path: dist/*
+
+      - name: Attach to release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*
