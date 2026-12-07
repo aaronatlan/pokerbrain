@@ -9,14 +9,17 @@ import javafx.scene.control.ToggleButton;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 import pokerbrain.engine.EquityCalculator;
+import pokerbrain.engine.RangeParser;
 import pokerbrain.model.core.Card;
 
 import java.util.ArrayList;
 import java.util.List;
 
-// Panneau d'analyse d'équité : l'utilisateur saisit les cartes et un range adverse,
-// puis lance un calcul Monte Carlo (à implémenter).
+// Calculateur d'équité : main du héros contre une main exacte (énumération exacte)
+// ou contre une range (Monte Carlo).
 public class AnalysisController {
+
+    private static final int RANGE_ITERATIONS = 60_000;
 
     @FXML private TextField heroCard1Field;
     @FXML private TextField heroCard2Field;
@@ -110,40 +113,46 @@ public class AnalysisController {
     private void onCalculate() {
         errorLabel.setText("");
 
-        if (toggleRangeMode.isSelected()) {
-            errorLabel.setText("Le mode range n'est pas encore disponible.");
-            return;
-        }
-
+        boolean rangeMode = toggleRangeMode.isSelected();
         try {
-            Card c1 = parseCard(heroCard1Field.getText(), "Carte 1 héro");
-            Card c2 = parseCard(heroCard2Field.getText(), "Carte 2 héro");
-            if (c1.equals(c2)) { errorLabel.setText("Les deux cartes du héro doivent être différentes."); return; }
+            Card c1 = parseCard(heroCard1Field.getText(), "Carte 1 héros");
+            Card c2 = parseCard(heroCard2Field.getText(), "Carte 2 héros");
+            if (c1.equals(c2)) { errorLabel.setText("Les deux cartes du héros doivent être différentes."); return; }
 
-            Card v1 = parseCard(villainCard1Field.getText(), "Carte 1 villain");
-            Card v2 = parseCard(villainCard2Field.getText(), "Carte 2 villain");
-            if (v1.equals(v2)) { errorLabel.setText("Les deux cartes du villain doivent être différentes."); return; }
+            List<Card> heroHand = List.of(c1, c2);
+            List<Card> board    = parseBoard();
+            List<Card> all = new ArrayList<>(heroHand);
+            all.addAll(board);
 
-            List<Card> heroHand    = List.of(c1, c2);
-            List<Card> villainHand = List.of(v1, v2);
-            List<Card> board       = parseBoard();
+            List<Card> villainHand = null;
+            List<List<Card>> villainRange = null;
+            if (rangeMode) {
+                villainRange = RangeParser.parse(rangeField.getText());
+            } else {
+                Card v1 = parseCard(villainCard1Field.getText(), "Carte 1 adversaire");
+                Card v2 = parseCard(villainCard2Field.getText(), "Carte 2 adversaire");
+                if (v1.equals(v2)) { errorLabel.setText("Les deux cartes de l'adversaire doivent être différentes."); return; }
+                villainHand = List.of(v1, v2);
+                all.addAll(villainHand);
+            }
 
             // Vérifier qu'aucune carte n'apparaît deux fois
-            List<Card> all = new ArrayList<>(heroHand);
-            all.addAll(villainHand);
-            all.addAll(board);
             for (int i = 0; i < all.size(); i++)
                 for (int j = i + 1; j < all.size(); j++)
                     if (all.get(i).equals(all.get(j)))
                         throw new IllegalArgumentException("Carte en double : " + all.get(i));
 
+            final List<Card> villainFinal = villainHand;
+            final List<List<Card>> rangeFinal = villainRange;
             calculateButton.setDisable(true);
             calculateButton.setText("Calcul en cours…");
             equityChart.reset();
 
             Task<double[]> task = new Task<>() {
                 @Override protected double[] call() {
-                    return EquityCalculator.calculate(heroHand, villainHand, board);
+                    return rangeFinal != null
+                        ? EquityCalculator.calculateVsRange(heroHand, rangeFinal, board, RANGE_ITERATIONS, System.nanoTime())
+                        : EquityCalculator.calculate(heroHand, villainFinal, board);
                 }
             };
             task.setOnSucceeded(e -> {
@@ -162,7 +171,7 @@ public class AnalysisController {
                 calculateButton.setDisable(false);
                 calculateButton.setText("Calculer l'équité");
             });
-            Thread t = new Thread(task);
+            Thread t = new Thread(task, "equity-calculator");
             t.setDaemon(true);
             t.start();
 

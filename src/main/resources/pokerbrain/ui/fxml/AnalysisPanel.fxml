@@ -147,9 +147,9 @@
 
                     <!-- Mode : range -->
                     <VBox fx:id="villainRangeBox" spacing="4" visible="false" managed="false">
-                        <Label text="Notation : AA,KK,AKs ou AXs,KQo"
+                        <Label text="Ex. : TT+, AQs+, AKo, 22-55, A2s-A5s, KXs"
                                style="-fx-text-fill: #a09070; -fx-font-size: 11px;"/>
-                        <TextField fx:id="rangeField" promptText="ex: AA,KK,QQ,AKs,AKo"
+                        <TextField fx:id="rangeField" promptText="TT+, AQs+, AKo"
                                    prefHeight="36"
                                    style="-fx-background-color: #0a2e18; -fx-text-fill: white;
                                           -fx-prompt-text-fill: #3a5a3a; -fx-border-color: #2a7a4e;

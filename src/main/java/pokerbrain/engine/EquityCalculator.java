@@ -3,6 +3,9 @@ package pokerbrain.engine;
 import pokerbrain.model.core.*;
 
 import java.util.Arrays;
+import java.util.HashSet;
+import java.util.Set;
+import java.util.SplittableRandom;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.LongAdder;
@@ -74,6 +77,72 @@ public final class EquityCalculator {
                 if (i == 0) break;
                 idx[i]++;
                 for (int j = i + 1; j < needed; j++) idx[j] = idx[j - 1] + 1;
+            }
+        });
+
+        double total = heroWins.sum() + villainWins.sum() + ties.sum();
+        return new double[]{
+            heroWins.sum()    / total * 100.0,
+            villainWins.sum() / total * 100.0,
+            ties.sum()        / total * 100.0
+        };
+    }
+
+    /**
+     * Équité du héros contre une range adverse, par Monte Carlo :
+     * à chaque tirage on prend une main de la range compatible avec les cartes connues,
+     * puis on complète le board au hasard.
+     *
+     * Résultat : double[3] = { heroWin%, villainWin%, tie% }
+     */
+    public static double[] calculateVsRange(List<Card> heroHand, List<List<Card>> villainRange,
+                                            List<Card> board, int iterations, long seed) {
+        Set<Card> dead = new HashSet<>(heroHand);
+        dead.addAll(board);
+        List<List<Card>> combos = new ArrayList<>();
+        for (List<Card> c : villainRange) {
+            if (!dead.contains(c.get(0)) && !dead.contains(c.get(1))) combos.add(c);
+        }
+        if (combos.isEmpty()) {
+            throw new IllegalArgumentException("Aucune main de la range n'est compatible avec les cartes connues.");
+        }
+
+        Deck deck = new Deck();
+        deck.removeCards(new ArrayList<>(dead));
+        Card[] base = deck.getRemainingCards().toArray(new Card[0]);
+        int needed = 5 - board.size();
+        Card[] boardArr = board.toArray(new Card[0]);
+        Card h0 = heroHand.get(0), h1 = heroHand.get(1);
+
+        int chunks = 64;
+        int perChunk = Math.max(1, iterations / chunks);
+        LongAdder heroWins = new LongAdder(), villainWins = new LongAdder(), ties = new LongAdder();
+
+        IntStream.range(0, chunks).parallel().forEach(chunk -> {
+            SplittableRandom rng = new SplittableRandom(seed * 31 + chunk);
+            Card[] pool = base.clone();
+            Card[] extra = new Card[needed];
+            for (int it = 0; it < perChunk; it++) {
+                List<Card> villain = combos.get(rng.nextInt(combos.size()));
+                Card v0 = villain.get(0), v1 = villain.get(1);
+                // Tirage partiel de Fisher-Yates en sautant les cartes du villain
+                int n = pool.length, k = 0;
+                while (k < needed) {
+                    int j = k + rng.nextInt(n - k);
+                    Card tmp = pool[k]; pool[k] = pool[j]; pool[j] = tmp;
+                    if (pool[k].equals(v0) || pool[k].equals(v1)) {
+                        // carte prise par le villain : on la repousse en fin de paquet
+                        n--;
+                        tmp = pool[k]; pool[k] = pool[n]; pool[n] = tmp;
+                        continue;
+                    }
+                    extra[k] = pool[k];
+                    k++;
+                }
+                int cmp = eval(buildHand(h0, h1, boardArr, extra)).compareTo(eval(buildHand(v0, v1, boardArr, extra)));
+                if      (cmp > 0) heroWins.increment();
+                else if (cmp < 0) villainWins.increment();
+                else              ties.increment();
             }
         });
 
