@@ -1,6 +1,6 @@
 package pokerbrain.lab;
 
-import pokerbrain.simulator.LookupTableGenerator;
+import pokerbrain.simulator.LookupTableCache;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -34,7 +34,7 @@ public final class ArenaCli {
                 default -> { System.err.println("Option inconnue : " + args[i]); usage(); System.exit(2); }
             }
         }
-        int[] table = LookupTableGenerator.generate();
+        int[] table = LookupTableCache.get();
         List<Arena.AgentFactory> seats = new ArrayList<>();
         for (String p : players.split(",")) seats.add(Agents.byName(p.trim(), table, iterations));
 

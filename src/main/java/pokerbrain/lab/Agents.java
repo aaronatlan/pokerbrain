@@ -12,7 +12,7 @@ public final class Agents {
 
     private Agents() {}
 
-    public static final List<String> NAMES = List.of("tag", "fish", "lag", "pushfold", "adaptive", "adaptive-static");
+    public static final List<String> NAMES = List.of("tag", "fish", "lag", "pushfold", "adaptive", "adaptive-static", "qbot", "maniac");
 
     public static Arena.AgentFactory byName(String kind, int[] lookupTable, int mcIterations) {
         String k = kind.toLowerCase();
@@ -32,6 +32,11 @@ public final class Agents {
                 Arena.AgentFactory tag = byName("tag", lookupTable, mcIterations);
                 yield (id, seed) -> new PushFoldAgent(tag.apply(id, seed), seed ^ 0x5DEECE66DL);
             }
+            case "qbot" -> {
+                pokerbrain.learn.Mlp net = pokerbrain.learn.QAgent.bundledNetwork();
+                yield (id, seed) -> new pokerbrain.learn.QAgent(id, net, lookupTable, seed, 0.0, null, "QBot");
+            }
+            case "maniac" -> (id, seed) -> new ManiacAgent();
             default -> throw new IllegalArgumentException("Agent inconnu : " + kind + " (disponibles : " + NAMES + ")");
         };
     }

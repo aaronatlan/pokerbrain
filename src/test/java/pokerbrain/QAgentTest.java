@@ -55,4 +55,23 @@ public class QAgentTest {
         }
         assertFalse(samples.isEmpty());
     }
+
+    // Le réseau livré avec l'application se charge, joue légalement et bat la calling station
+    @Test
+    void bundledNetworkPlaysLegallyAndBeatsTheFish() {
+        Mlp net = QAgent.bundledNetwork();
+        assertEquals(DiscreteAction.COUNT, net.predict(new double[Features.SIZE]).length);
+        List<Arena.SeatResult> r = new Arena(List.of(Agents.byName("qbot", table, 200),
+            Agents.byName("fish", table, 200)), 5, 10, 100).run(4000, 11, 4);
+        assertEquals(0, r.get(0).illegalActions());
+        assertTrue(r.get(0).bbPer100() - r.get(0).ci95() > 0, r.toString());
+    }
+
+    @Test
+    void maniacOnlyPlaysLegalActions() {
+        List<Arena.SeatResult> r = new Arena(List.of(Agents.byName("maniac", table, 200),
+            Agents.byName("tag", table, 200), Agents.byName("fish", table, 200)), 5, 10, 100)
+            .duplicate(false).run(2000, 12, 2);
+        assertEquals(0, r.stream().mapToLong(Arena.SeatResult::illegalActions).sum(), r.toString());
+    }
 }

@@ -1,6 +1,6 @@
 package pokerbrain;
 
-import pokerbrain.simulator.LookupTableGenerator;
+import pokerbrain.simulator.LookupTableCache;
 import pokerbrain.simulator.MonteCarloEngine;
 
 import java.util.concurrent.CompletableFuture;
@@ -42,7 +42,7 @@ public final class AppContext {
         tableFuture = CompletableFuture.supplyAsync(() -> {
             Log.debug("[AppContext] Génération de la lookup table...");
             long start = System.currentTimeMillis();
-            int[] table = LookupTableGenerator.generate();
+            int[] table = LookupTableCache.get();
             long elapsed = System.currentTimeMillis() - start;
             Log.debug("[AppContext] Lookup table prête en " + elapsed + " ms");
             return table;
