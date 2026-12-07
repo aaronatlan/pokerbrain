@@ -109,6 +109,33 @@ public final class PushFoldSolver {
         return new Strategy(stackBB, avgPush, avgCall, value, expl, iterations);
     }
 
+    /**
+     * Espérance de chaque action pour une main donnée, contre la stratégie de l'adversaire
+     * dans {@code s}, en BB et conditionnellement à la main (cartes bloquées comprises).
+     *
+     * @return {ev(tapis ou payer), ev(se coucher)}
+     */
+    public double[] actionValues(Strategy s, boolean smallBlind, int hand) {
+        int n = HandClass.COUNT;
+        double w = 0, vAct = 0;
+        if (smallBlind) {
+            for (int j = 0; j < n; j++) {
+                double p = table.weight(hand, j);
+                double allIn = s.stackBB() * (2 * table.equity(hand, j) - 1);
+                w += p;
+                vAct += p * (s.call()[j] * allIn + (1 - s.call()[j]));
+            }
+            return new double[] {vAct / w, -0.5};
+        }
+        // Grosse blinde face à un tapis : la main de la SB suit sa stratégie de tapis
+        for (int i = 0; i < n; i++) {
+            double p = table.weight(i, hand) * s.push()[i];
+            w += p;
+            vAct += p * s.stackBB() * (2 * table.equity(hand, i) - 1);
+        }
+        return new double[] {w > 0 ? vAct / w : -1, -1};
+    }
+
     private static void regretMatch(double[] rA, double[] rB, double[] probA) {
         for (int i = 0; i < probA.length; i++) {
             double s = rA[i] + rB[i];

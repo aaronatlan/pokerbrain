@@ -11,6 +11,8 @@ import pokerbrain.Log;
 import pokerbrain.lab.PushFoldAgent;
 import pokerbrain.solver.HandClass;
 import pokerbrain.solver.PushFoldSolver;
+import pokerbrain.solver.PushFoldQuiz;
+import javafx.scene.control.Button;
 
 // Affiche l'équilibre push/fold en tête-à-tête sous forme de deux grilles 13×13.
 public class SolverController {
@@ -27,12 +29,57 @@ public class SolverController {
     private final Label[] callCells = new Label[HandClass.COUNT];
     private double requested = -1;
 
+    @FXML private Label  quizQuestion, quizFeedback, quizScore;
+    @FXML private Button quizActButton;
+    private PushFoldQuiz quiz;
+    private PushFoldQuiz.Question question;
+    private boolean busy;
+
     @FXML
     public void initialize() {
         buildGrid(pushGrid, pushCells);
         buildGrid(callGrid, callCells);
         stackSlider.valueProperty().addListener((obs, o, v) -> refresh());
         refresh();
+        quiz = new PushFoldQuiz(new PushFoldSolver(), System.nanoTime(), 3, 20);
+        quizScore.setText("Répondez pour voir votre perte moyenne face à l'équilibre.");
+        nextQuestion();
+    }
+
+    private void nextQuestion() {
+        question = quiz.next();
+        quizQuestion.setText(String.format("%s, %.1f BB : %s",
+            question.smallBlind() ? "Petite blinde, personne n'a joué" : "Grosse blinde, la petite blinde met tapis",
+            question.stackBB(), question.handLabel()));
+        quizActButton.setText(question.smallBlind() ? "Tapis" : "Payer");
+    }
+
+    @FXML private void onQuizAct()  { answer(true); }
+    @FXML private void onQuizFold() { answer(false); }
+
+    private void answer(boolean acted) {
+        if (busy) return;
+        busy = true;
+        PushFoldQuiz.Question q = question;
+        Task<PushFoldQuiz.Answer> task = new Task<>() {
+            @Override protected PushFoldQuiz.Answer call() { return quiz.answer(q, acted); }
+        };
+        task.setOnSucceeded(e -> {
+            busy = false;
+            PushFoldQuiz.Answer a = task.getValue();
+            String act = q.smallBlind() ? "tapis" : "payer";
+            String verdict = a.correct() ? "✓ Bonne réponse." : String.format("✗ Perte de %.2f BB.", a.loss());
+            quizFeedback.setText(String.format("%s %s : EV(%s) %+.2f BB, EV(se coucher) %+.2f BB. Équilibre : %s %.0f %% du temps.",
+                q.handLabel(), verdict, act, a.evAct(), a.evFold(), act, 100 * a.nashFreq()));
+            quizFeedback.setStyle("-fx-text-fill: " + (a.correct() ? "#2ecc71" : "#e67e22") + "; -fx-font-size: 12px;");
+            quizScore.setText(String.format("%d réponses%nperte moyenne %.0f mBB par décision",
+                quiz.answered(), quiz.averageLossMilliBB()));
+            nextQuestion();
+        });
+        task.setOnFailed(e -> { busy = false; Log.warn("Solver", "Quiz", task.getException()); });
+        Thread t = new Thread(task, "quiz");
+        t.setDaemon(true);
+        t.start();
     }
 
     private static void buildGrid(GridPane grid, Label[] cells) {

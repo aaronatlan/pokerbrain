@@ -7,6 +7,7 @@ import pokerbrain.simulator.LookupTableGenerator;
 import pokerbrain.solver.HandClass;
 import pokerbrain.solver.PreflopEquity;
 import pokerbrain.solver.PushFoldSolver;
+import pokerbrain.solver.PushFoldQuiz;
 
 import java.util.List;
 
@@ -77,5 +78,38 @@ public class PushFoldSolverTest {
             .run(30_000, 3, 4);
         assertEquals(0, r.get(0).illegalActions() + r.get(1).illegalActions());
         assertTrue(r.get(0).bbPer100() - r.get(0).ci95() > 0, r.toString());
+    }
+
+    // Les espérances par main sont cohérentes avec l'équilibre : on pousse (paie) ce qui rapporte plus
+    // que se coucher, et la moyenne pondérée redonne la valeur du jeu pour la SB.
+    @Test
+    void actionValuesAgreeWithTheEquilibrium() {
+        PushFoldSolver solver = new PushFoldSolver();
+        PushFoldSolver.Strategy s = solver.solve(10, 3000);
+        double value = 0;
+        for (int h = 0; h < HandClass.COUNT; h++) {
+            double[] sb = solver.actionValues(s, true, h);
+            double[] bb = solver.actionValues(s, false, h);
+            if (s.push()[h] > 0.99) assertTrue(sb[0] >= sb[1] - 1e-3, HandClass.label(h));
+            if (s.push()[h] < 0.01) assertTrue(sb[0] <= sb[1] + 1e-3, HandClass.label(h));
+            if (s.call()[h] > 0.99) assertTrue(bb[0] >= bb[1] - 1e-3, HandClass.label(h));
+            if (s.call()[h] < 0.01) assertTrue(bb[0] <= bb[1] + 1e-3, HandClass.label(h));
+            double p = HandClass.combos(h).length / 1326.0;
+            value += p * (s.push()[h] * sb[0] + (1 - s.push()[h]) * sb[1]);
+        }
+        assertEquals(s.sbValue(), value, 1e-3);
+    }
+
+    @Test
+    void quizScoresTheBestAnswerAsZeroLoss() {
+        PushFoldQuiz quiz = new PushFoldQuiz(new PushFoldSolver(), 4, 5, 15);
+        for (int k = 0; k < 40; k++) {
+            PushFoldQuiz.Question q = quiz.next();
+            PushFoldQuiz.Answer push = quiz.answer(q, true), fold = quiz.answer(q, false);
+            assertEquals(0, Math.min(push.loss(), fold.loss()), 1e-12);
+            assertEquals(Math.abs(push.evAct() - push.evFold()), Math.max(push.loss(), fold.loss()), 1e-12);
+            assertTrue(q.stackBB() >= 5 && q.stackBB() <= 15);
+        }
+        assertEquals(80, quiz.answered());
     }
 }

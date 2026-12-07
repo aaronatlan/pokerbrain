@@ -52,6 +52,21 @@
                 </VBox>
             </HBox>
 
+            <!-- Quiz : décider sur une main tirée au hasard, noté en espérance perdue -->
+            <HBox spacing="14" alignment="CENTER_LEFT"
+                  style="-fx-background-color: #163d24; -fx-background-radius: 8px; -fx-padding: 12 16 12 16;">
+                <VBox spacing="4" HBox.hgrow="ALWAYS">
+                    <Label text="Quiz" style="-fx-text-fill: #d4af37; -fx-font-size: 13px; -fx-font-weight: bold;"/>
+                    <Label fx:id="quizQuestion" style="-fx-text-fill: white; -fx-font-size: 16px; -fx-font-weight: bold;"/>
+                    <Label fx:id="quizFeedback" wrapText="true" style="-fx-text-fill: #c8d8c8; -fx-font-size: 12px;"/>
+                </VBox>
+                <Button fx:id="quizActButton" onAction="#onQuizAct" prefWidth="120" prefHeight="36"
+                        style="-fx-background-color: #2e8b57; -fx-text-fill: white; -fx-font-weight: bold; -fx-background-radius: 5px;"/>
+                <Button text="Se coucher" onAction="#onQuizFold" prefWidth="120" prefHeight="36"
+                        style="-fx-background-color: #7f3a2e; -fx-text-fill: white; -fx-font-weight: bold; -fx-background-radius: 5px;"/>
+                <Label fx:id="quizScore" minWidth="170" wrapText="true" style="-fx-text-fill: #a09070; -fx-font-size: 11px;"/>
+            </HBox>
+
             <Label wrapText="true" style="-fx-text-fill: #a09070; -fx-font-size: 11px;"
                    text="La petite blinde met tapis ou se couche, la grosse blinde paie ou se couche. Équilibre calculé par CFR+ sur les 169 classes de mains, avec les cartes bloquées. Couleur : fréquence de l'action (une case partiellement colorée est une stratégie mixte)."/>
         </VBox>
