@@ -24,6 +24,7 @@ public class MainController {
     public static void goToReplay()     { navigate("fxml/ReplayScreen.fxml"); }
     public static void goToAnalysis()   { navigate("fxml/AnalysisPanel.fxml"); }
     public static void goToStatistics() { navigate("fxml/StatisticsView.fxml"); }
+    public static void goToSolver()     { navigate("fxml/SolverView.fxml"); }
 
     private static void navigate(String fxmlPath) {
         try {

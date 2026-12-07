@@ -17,6 +17,8 @@
         <junit.version>5.11.3</junit.version>
         <!-- mvn javafx:run -Dpokerbrain.debug=true pour afficher les logs de debug -->
         <pokerbrain.debug>false</pokerbrain.debug>
+        <!-- Classe lancée par mvn exec:java (surchargeable avec -Dexec.mainClass=...) -->
+        <exec.mainClass>pokerbrain.lab.ArenaCli</exec.mainClass>
     </properties>
 
     <dependencies>
@@ -56,9 +58,6 @@
                 <groupId>org.codehaus.mojo</groupId>
                 <artifactId>exec-maven-plugin</artifactId>
                 <version>3.5.0</version>
-                <configuration>
-                    <mainClass>pokerbrain.lab.ArenaCli</mainClass>
-                </configuration>
             </plugin>
             <plugin>
                 <groupId>org.openjfx</groupId>

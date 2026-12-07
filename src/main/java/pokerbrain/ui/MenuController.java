@@ -125,6 +125,11 @@ public class MenuController {
     }
 
     @FXML
+    private void onSolver() {
+        MainController.goToSolver();
+    }
+
+    @FXML
     private void onStatistics() {
         MainController.goToStatistics();
     }

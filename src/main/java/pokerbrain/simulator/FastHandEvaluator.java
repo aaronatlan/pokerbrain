@@ -9,6 +9,7 @@ package pokerbrain.simulator;
  *   
  */
 
+/** Non thread-safe (tampons internes) : une instance par thread. */
 public class FastHandEvaluator {
 	
 	private final int[] table;

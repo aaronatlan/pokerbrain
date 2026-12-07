@@ -22,7 +22,8 @@ public final class Arena {
     public record SeatResult(String name, long hands, double bbPer100, double ci95, long illegalActions) {
         @Override
         public String toString() {
-            return String.format("%-22s %+9.2f BB/100  ± %6.2f  (%d mains)", name, bbPer100, ci95, hands);
+            String base = String.format("%-22s %+9.2f BB/100  ± %6.2f  (%d mains)", name, bbPer100, ci95, hands);
+            return illegalActions > 0 ? base + "  [" + illegalActions + " actions illégales corrigées]" : base;
         }
     }
 

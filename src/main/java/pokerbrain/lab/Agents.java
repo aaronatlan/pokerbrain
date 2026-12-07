@@ -12,7 +12,7 @@ public final class Agents {
 
     private Agents() {}
 
-    public static final List<String> NAMES = List.of("tag", "fish", "lag");
+    public static final List<String> NAMES = List.of("tag", "fish", "lag", "pushfold");
 
     public static Arena.AgentFactory byName(String kind, int[] lookupTable, int mcIterations) {
         String k = kind.toLowerCase();
@@ -20,6 +20,10 @@ public final class Agents {
             case "tag"  -> profileBot(BotProfileFactory.createTightAggressive(), "TAG", lookupTable, mcIterations);
             case "fish" -> profileBot(BotProfileFactory.createCallingStation(), "Calling station", lookupTable, mcIterations);
             case "lag"  -> profileBot(BotProfileFactory.createLooseAggressive(), "LAG", lookupTable, mcIterations);
+            case "pushfold" -> {
+                Arena.AgentFactory tag = byName("tag", lookupTable, mcIterations);
+                yield (id, seed) -> new PushFoldAgent(tag.apply(id, seed), seed ^ 0x5DEECE66DL);
+            }
             default -> throw new IllegalArgumentException("Agent inconnu : " + kind + " (disponibles : " + NAMES + ")");
         };
     }
