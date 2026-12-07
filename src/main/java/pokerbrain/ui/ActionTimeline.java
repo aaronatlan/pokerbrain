@@ -12,15 +12,24 @@ public class ActionTimeline extends VBox {
     private final VBox entriesBox   = new VBox(4);
     private String     currentRound = "";  // dernière street affichée, pour éviter les doublons de header
     private int        entryIndex   = 0;
+    private final ScrollPane scroll;
+    private boolean    followLatest = true;
 
     public ActionTimeline() {
         entriesBox.setPadding(new Insets(8));
         entriesBox.setStyle("-fx-background-color: #0a2e18;");
 
-        ScrollPane scroll = new ScrollPane(entriesBox);
+        scroll = new ScrollPane(entriesBox);
         scroll.setFitToWidth(true);
         scroll.setPrefHeight(340);
-        scroll.setStyle("-fx-background-color: #0a2e18; -fx-background-radius: 6px; -fx-border-color: #1a5c32; -fx-border-radius: 6px;");
+        scroll.setHbarPolicy(ScrollPane.ScrollBarPolicy.NEVER);
+        // -fx-background colore aussi le viewport (sinon blanc sous les entrées)
+        scroll.setStyle("-fx-background: #0a2e18; -fx-background-color: #0a2e18; -fx-background-radius: 6px;"
+                + " -fx-border-color: #1a5c32; -fx-border-radius: 6px;");
+        // En partie : on suit la dernière action. En replay : on suit l'étape surlignée.
+        entriesBox.heightProperty().addListener((obs, o, n) -> {
+            if (followLatest) scroll.setVvalue(1.0);
+        });
 
         getChildren().add(scroll);
     }
@@ -40,13 +49,25 @@ public class ActionTimeline extends VBox {
     }
 
     public void highlightEntry(int index) {
+        followLatest = false;
         for (var node : entriesBox.getChildren()) {
             if (node instanceof Label l && l.getUserData() instanceof Integer idx) {
+                if (idx == index) {
+                    javafx.application.Platform.runLater(() -> scrollTo(l));
+                }
                 l.setStyle(idx == index
                     ? "-fx-text-fill: white; -fx-font-size: 12px; -fx-padding: 1 0 1 8; -fx-background-color: #1e5c32; -fx-background-radius: 3px;"
                     : "-fx-text-fill: #c8d8c8; -fx-font-size: 12px; -fx-padding: 1 0 1 8;");
             }
         }
+    }
+
+    private void scrollTo(Label l) {
+        double content = entriesBox.getHeight();
+        double viewport = scroll.getViewportBounds().getHeight();
+        if (content <= viewport) return;
+        double y = l.getBoundsInParent().getMinY() - viewport / 3;
+        scroll.setVvalue(Math.max(0, Math.min(1, y / (content - viewport))));
     }
 
     public void clear() {

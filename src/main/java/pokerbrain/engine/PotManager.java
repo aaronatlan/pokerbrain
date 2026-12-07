@@ -98,6 +98,10 @@ public class PotManager {
 	}
 
 	private void resetRound(List<Player> players) {
+		// Les joueurs couchés pendant le tour ont aussi une mise à remettre à zéro
+		for (Player p : this.roundContributions.keySet()) {
+			p.setCurrentBet(0);
+		}
 		this.roundContributions.clear();
 		if (players != null) {
 			for (Player p : players) {

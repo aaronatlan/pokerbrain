@@ -255,4 +255,21 @@ public class BettingRulesTest {
             }
         }
     }
+
+    // Un joueur qui se couche après avoir misé ne doit plus afficher de mise au tour suivant.
+    @Test
+    void foldedPlayerBetIsClearedOnNextStreet() {
+        List<Player> ps = players(1000, 1000, 1000);
+        PokerGame game = new PokerGame(ps, 5, 10, new Deck(4));
+        game.startNewHand();
+        // BTN suit, SB se couche (mise de 5 engagée), BB checke
+        game.applyAction(ActionType.CALL);
+        Player sb = game.getCurrentPlayer();
+        game.applyAction(ActionType.FOLD);
+        game.applyAction(ActionType.CHECK);
+        assertTrue(game.isRoundComplete());
+        game.dealFlop();
+        assertEquals(0, sb.getCurrentBet());
+        assertEquals(25, game.getTotalPot());
+    }
 }

@@ -186,7 +186,8 @@ public class HandAnalyser {
 			// Un all-in qui ne dépasse pas la mise à payer est un call
 			ActionType effective = (played == ActionType.ALL_IN && action.getAmount() <= ctx.toCall())
 				? ActionType.CALL : played;
-			return analyseFacingBet(builder, effective, equity, ctx.potBefore(), callAmount, bigBlind);
+			boolean canRaise = ctx.stackBefore() > ctx.toCall();
+			return analyseFacingBet(builder, effective, equity, ctx.potBefore(), callAmount, bigBlind, canRaise);
 		}
 		return analyseNoBet(builder, played, equity);
 	}
@@ -195,7 +196,8 @@ public class HandAnalyser {
 	 * Le héros fait face à une mise : on compare l'équité à la cote du pot.
 	 */
 	private ActionAdvice analyseFacingBet(ActionAdvice.Builder builder, ActionType played,
-										  double equity, int pot, int callAmount, int bigBlind) {
+										  double equity, int pot, int callAmount, int bigBlind,
+										  boolean canRaise) {
 		double breakEven = PotOddsCalculator.breakEvenEquity(pot, callAmount);
 		double callEVinBB = PotOddsCalculator.callEV(equity, pot, callAmount) / Math.max(1, bigBlind);
 		builder.potOdds(breakEven);
@@ -205,7 +207,17 @@ public class HandAnalyser {
 		String evStr = String.format("%+.1f BB", callEVinBB);
 		boolean aggressive = played == ActionType.RAISE || played == ActionType.ALL_IN;
 
-		if (equity >= VALUE_THRESHOLD) {
+		if (equity >= VALUE_THRESHOLD && !canRaise) {
+			// Tapis trop court pour relancer : payer est la meilleure action possible
+			builder.recommended(ActionType.CALL);
+			if (played == ActionType.FOLD) {
+				builder.score(5).reasoning("Équité " + eqStr + " : se coucher avec une main forte est une erreur majeure. "
+					+ "La cote du pot demandait seulement " + beStr + " d'équité. EV perdue : " + evStr + ".");
+			} else {
+				builder.score(100).reasoning("Équité " + eqStr + " contre une cote requise de " + beStr
+					+ " : payer tapis est correct, impossible de relancer avec ce stack (EV : " + evStr + ").");
+			}
+		} else if (equity >= VALUE_THRESHOLD) {
 			builder.recommended(ActionType.RAISE);
 			if (aggressive) {
 				builder.score(100).reasoning("Équité " + eqStr + " : relance pour value. "

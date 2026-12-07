@@ -44,7 +44,7 @@ public class PlayerView extends VBox {
         nameLabel.setText(player.getName());
         if (player.getPosition() != null)
             positionLabel.setText(player.getPosition().name());
-        stackLabel.setText(player.getStack() + " jetons.");
+        stackLabel.setText(player.getStack() + " jetons");
         setBet(player.getCurrentBet());
 
         var cards = player.getHoleCards();

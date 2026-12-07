@@ -142,7 +142,7 @@
             <!-- Graphique (peuplé par StatisticsController) -->
             <VBox fx:id="statsChartContainer" VBox.vgrow="ALWAYS"
                   style="-fx-background-color: #163d24; -fx-background-radius: 8px; -fx-padding: 16;">
-                <Label text="Évolution du win rate"
+                <Label text="Profil de jeu"
                        style="-fx-text-fill: #d4af37; -fx-font-size: 13px; -fx-font-weight: bold;"/>
                 <Separator style="-fx-background-color: #1a5c32;"/>
             </VBox>

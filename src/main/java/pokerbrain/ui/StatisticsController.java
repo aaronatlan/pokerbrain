@@ -9,6 +9,7 @@ import pokerbrain.analyser.leaks.LeakSeverity;
 import pokerbrain.analyser.statistics.PlayerStatistics;
 import pokerbrain.analyser.statistics.PlayerStatisticsCalculator;
 import pokerbrain.model.history.Hand;
+import pokerbrain.model.history.HandReplay;
 
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -45,9 +46,17 @@ public class StatisticsController {
         }
 
         PlayerStatistics stats = PlayerStatisticsCalculator.calculate(hands, "hero", 10);
-        loadStats(stats.getVPIP(), stats.getPFR(), 0,
+        loadStats(stats.getVPIP(), stats.getPFR(), stats.getThreeBet(),
                   stats.getWTSD(), stats.getWSD(), stats.getBBPer100(),
-                  stats.getHandsPlayed(), stats.getTotalWinnings());
+                  stats.getHandsPlayed(), stats.getTotalWinningsInBB());
+
+        // Plus gros pot gagné par le héros (en BB)
+        double best = 0;
+        for (Hand h : hands) {
+            if (!"hero".equals(h.getHeroId()) || h.getBigBlind() <= 0) continue;
+            best = Math.max(best, new HandReplay(h).netResult("hero") / (double) h.getBigBlind());
+        }
+        biggestHandLabel.setText(best > 0 ? String.format("+%.1f BB", best) : "Aucun gain");
 
         clearLeaks();
         List<Leak> leaks = LeakDetector.detect(stats);
@@ -76,6 +85,7 @@ public class StatisticsController {
 
         handsPlayedLabel.setText(String.valueOf(handsPlayed));
         totalGainLabel.setText(String.format("%+.1f BB", totalGain));
+        totalGainLabel.setStyle("-fx-text-fill: " + (totalGain >= 0 ? "#2ecc71" : "#e74c3c") + "; -fx-font-size: 12px; -fx-font-weight: bold;");
 
         var chartData = new LinkedHashMap<String, Double>();
         chartData.put("VPIP", vpip); chartData.put("PFR", pfr); chartData.put("3-Bet", threeBet);
@@ -92,6 +102,7 @@ public class StatisticsController {
 
         Label descLabel = new Label(description);
         descLabel.setWrapText(true);
+        descLabel.setMinHeight(javafx.scene.layout.Region.USE_PREF_SIZE);
         descLabel.setStyle("-fx-text-fill: #a09070; -fx-font-size: 12px;");
 
         VBox box = new VBox(4, titleLabel, descLabel);
