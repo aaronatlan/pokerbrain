@@ -43,8 +43,10 @@ public class PlayerView extends VBox {
 
     public void setPlayer(Player player) {
         nameLabel.setText(player.getName());
-        if (player.getPosition() != null)
-            positionLabel.setText(player.getPosition().name());
+        // Un joueur éliminé n'a plus de position (le moteur la remet à null à chaque main)
+        if (player.isOut())                    positionLabel.setText(I18n.t("game.eliminated"));
+        else if (player.getPosition() != null) positionLabel.setText(player.getPosition().name());
+        else                                   positionLabel.setText("");
         stackLabel.setText(I18n.t("common.chips", player.getStack()));
         setBet(player.getCurrentBet());
 
