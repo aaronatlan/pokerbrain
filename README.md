@@ -10,7 +10,7 @@ The interface is in English or French (Settings).
 
 **Play against bots.** One to seven opponents with three styles (tight-aggressive, calling station, loose-aggressive), driven by preflop range charts and Monte Carlo equity after the flop. In a cash game blinds are 5/10 with 100 big blinds; your live equity against the players still in the hand is shown while you decide.
 
-**Sit-and-go tournaments.** Everyone starts with the same stack, blinds rise every few hands, and the top places share the prize pool. The top bar shows the level, the players left and your current share of the prize pool under the Independent Chip Model, so you can see what a chip is really worth near the bubble.
+**Sit-and-go tournaments.** Everyone starts with the same stack, blinds rise every few hands, and the top places share the prize pool. The top bar shows the level, the players left and your current share of the prize pool under the Independent Chip Model, so you can see what a chip is really worth near the bubble. The bots play tournaments under ICM too: they shove and call short-stacked with the ICM push/fold equilibrium of the actual table, and call a big bet only with the equity the prize-pool payoffs require. Against the same bots playing in chips, they win about 2 points more of the prize pool each ([measurement](docs/experiments.md#icm-bots-in-sit-and-gos)).
 
 ![Tournament](docs/screenshots/tournament.png)
 
@@ -114,7 +114,7 @@ mvn -q compile exec:java -Dexec.mainClass=pokerbrain.lab.HandSimulator \
 
 **Learning** (`learn/`). A small multilayer perceptron with backpropagation, AdamW and save/load, checked against finite differences. Features, the discrete action set and the self-play trainer.
 
-**Bots** (`bot/`). A bot profile is a set of preflop ranges per position, loaded from the CSV files in `src/main/resources/pokerbrain/bot/ranges/`, plus postflop parameters. Every decision goes through one function that only returns legal actions.
+**Bots** (`bot/`). A bot profile is a set of preflop ranges per position, loaded from the CSV files in `src/main/resources/pokerbrain/bot/ranges/`, plus postflop parameters. Every decision goes through one function that only returns legal actions. In a tournament, `IcmPlay` takes over the decisions that risk the stack (push/fold, calling a shove or a big bet) and values them in prize-pool share.
 
 **Analysis** (`analyser/`, `model/history/`). A saved hand only stores the actions, so `HandReplay` rebuilds the situation before each action (board, pot, amount to call, stack, opponents left, number of raises) from the recorded hand alone. The coaching, the statistics and the results analysis all read from it.
 
@@ -141,4 +141,4 @@ src/test/java/  119 tests
 docs/           experiments, training logs, screenshots
 ```
 
-The tests cover hand ranking (the fast evaluator is checked against the readable one and against subset enumeration on a million hands), betting rules and side pots, whole games played bot against bot with chip conservation, the solver's equilibrium and per-hand values, ICM against a brute-force enumeration of finishing orders and the bubble effect on the push/fold ranges, complete sit-and-go tournaments played to the last player, the arena, the opponent model, the neural network's gradients, the statistics, the history cache, the importer, the CSV export, the settings file and the two languages.
+The tests cover hand ranking (the fast evaluator is checked against the readable one and against subset enumeration on a million hands), betting rules and side pots, whole games played bot against bot with chip conservation, the solver's equilibrium and per-hand values, ICM against a brute-force enumeration of finishing orders and the bubble effect on the push/fold ranges, complete sit-and-go tournaments played to the last player, the ICM bots folding on the bubble a hand they would call in chips, the arena, the opponent model, the neural network's gradients, the statistics, the history cache, the importer, the CSV export, the settings file and the two languages.

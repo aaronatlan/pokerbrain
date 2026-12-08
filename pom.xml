@@ -6,7 +6,7 @@
 
     <groupId>io.github.aaronatlan</groupId>
     <artifactId>pokerbrain</artifactId>
-    <version>1.2.0</version>
+    <version>1.3.0</version>
     <name>PokerBrain</name>
     <description>Texas Hold'em trainer: bots, Monte Carlo equity, hand replay with advice, leak detection</description>
 

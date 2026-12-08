@@ -2,8 +2,12 @@ package pokerbrain.bot;
 
 import pokerbrain.model.core.Card;
 import pokerbrain.model.core.Rank;
+import pokerbrain.engine.PokerGame;
+import pokerbrain.engine.Tournament;
 import pokerbrain.model.game.*;
 import pokerbrain.simulator.MonteCarloEngine;
+import pokerbrain.solver.HandClass;
+import pokerbrain.solver.PushFoldSolver;
 
 import java.util.*;
 
@@ -19,6 +23,12 @@ import java.util.*;
  *   1. Estimer l'équité via Monte Carlo (si engine disponible) ou fallback 0.5
  *   2. Face à une mise : comparer équité vs cote du pot -> call/fold/raise
  *   3. Sans mise : c-bet / value-bet / bluff selon paramètres du profil
+ *
+ * EN TOURNOI ({@link #setIcm}) :
+ *   Les décisions où tout le tapis est en jeu passent par l'ICM ({@link IcmPlay}) :
+ *   push/fold d'équilibre ICM en petite blinde (et en grosse blinde face à son tapis) quand
+ *   les tapis sont courts, équité nécessaire calculée en ICM face à une grosse mise ou un tapis,
+ *   ouverture à tapis sous 10 BB. Le reste du jeu ne change pas.
  *
  * CONSTRUCTION DES ACTIONS :
  *   buildAction() est le point de sécurité : si l'action voulue n'est pas
@@ -74,6 +84,18 @@ public class Bot {
     // Relance minimale légale (montant total) pour la décision en cours
     private int minRaiseTo;
 
+    // Tournoi en cours, ou null hors tournoi (le bot joue alors en jetons)
+    private volatile IcmContext icm;
+
+    /** Active le jeu ICM pour un tournoi (null pour revenir au jeu en jetons). */
+    public void setIcm(IcmContext icm) {
+        this.icm = icm;
+    }
+
+    public IcmContext getIcm() {
+        return icm;
+    }
+
     //Point d'entrée : retourne l'action que le bot décide de jouer.
     public Action decide(BettingRound round, Player me, List<Card> board,
                          int totalPot, int currentBetLevel, int bigBlind,
@@ -93,6 +115,13 @@ public class Bot {
             throw new IllegalArgumentException("Aucune action valide");
         }
         this.minRaiseTo = minRaiseTo;
+
+        IcmContext context = this.icm;
+        if (context != null) {
+            Action a = decideIcm(context, round, me, board, totalPot, currentBetLevel, bigBlind,
+                                 validActions, nbAdversaires);
+            if (a != null) return a;
+        }
 
         if (round == BettingRound.PREFLOP) {
             return decidePreflopFromHeatmap(me, currentBetLevel, bigBlind, round, validActions);
@@ -240,6 +269,91 @@ public class Bot {
             }
             return buildAction(me, ActionType.FOLD, valid, 0, round);
         }
+    }
+
+    // ── Tournoi : décisions ICM ─────────────────────────────────────────────
+
+    /** Décision ICM, ou null quand la situation se joue comme hors tournoi. */
+    private Action decideIcm(IcmContext context, BettingRound round, Player me, List<Card> board,
+                             int totalPot, int currentBetLevel, int bigBlind,
+                             List<ActionType> valid, int nbAdversaires) {
+        PokerGame g = context.game().get();
+        Tournament t = context.tournament();
+        if (g == null || t.playersLeft() < 2 || me.getHoleCards().size() != 2) return null;
+
+        if (round == BettingRound.PREFLOP) {
+            List<Card> hole = me.getHoleCards();
+            int hand = HandClass.of(hole.get(0), hole.get(1));
+            List<Player> seated = IcmPlay.seated(g);
+            Player sb = IcmPlay.smallBlind(seated), bb = IcmPlay.bigBlind(seated);
+            long inHand = seated.stream().filter(p -> !p.isFolded()).count();
+
+            // Tout le monde s'est couché jusqu'aux blindes : push/fold d'équilibre ICM
+            if (sb != null && bb != null && inHand == 2 && !sb.isFolded() && !bb.isFolded()) {
+                double eff = IcmPlay.effectiveBB(g, sb, bb);
+                if (me == sb && currentBetLevel <= bigBlind && eff <= IcmPlay.PUSH_FOLD_MAX_BB) {
+                    PushFoldSolver.Strategy s = IcmPlay.icmStrategy(g, context, seated, sb, bb);
+                    return rng.nextDouble() < s.push()[hand]
+                        ? buildAction(me, ActionType.ALL_IN, valid, me.getStack(), round)
+                        : foldOrCheck(me, valid, round);
+                }
+                if (me == bb && sb.isAllIn() && eff <= 2 * IcmPlay.PUSH_FOLD_MAX_BB) {
+                    PushFoldSolver.Strategy s = IcmPlay.icmStrategy(g, context, seated, sb, bb);
+                    return rng.nextDouble() < s.call()[hand]
+                        ? buildAction(me, ActionType.CALL, valid, 0, round)
+                        : foldOrCheck(me, valid, round);
+                }
+            }
+
+            // Grosse relance ou tapis : payer seulement avec l'équité exigée par l'ICM
+            if (IcmPlay.isBigCall(g, me)) {
+                IcmPlay.CallSpot spot = IcmPlay.callSpot(g, context, me);
+                if (spot == null) return null;
+                double eff = IcmPlay.effectiveBB(g, me, spot.aggressor());
+                double equity = IcmPlay.equityVsShove(hand, eff);
+                return equity >= spot.requiredEquity()
+                    ? buildAction(me, ActionType.CALL, valid, 0, round)
+                    : foldOrCheck(me, valid, round);
+            }
+
+            // Tapis court sans relance devant : on ouvre à tapis plutôt qu'en petite relance
+            if (currentBetLevel <= bigBlind && shortestCoverBB(g, me) <= IcmPlay.SHORT_SHOVE_BB) {
+                Card c1 = hole.get(0), c2 = hole.get(1);
+                ActionType planned = profile.getRangeFor(me.getPosition())
+                    .getAction(c1.getRank(), c2.getRank(), c1.getSuit() == c2.getSuit());
+                if (planned == ActionType.RAISE) {
+                    return buildAction(me, ActionType.ALL_IN, valid, me.getStack(), round);
+                }
+            }
+            return null;
+        }
+
+        // Postflop : face à une mise qui engage le tapis, seuil d'équité ICM
+        if (IcmPlay.isBigCall(g, me)) {
+            IcmPlay.CallSpot spot = IcmPlay.callSpot(g, context, me);
+            if (spot == null) return null;
+            double equity = estimateEquity(me, board, nbAdversaires);
+            if (equity < spot.requiredEquity()) return foldOrCheck(me, valid, round);
+            if (equity >= VALUE_BET_THRESHOLD && valid.contains(ActionType.ALL_IN)) {
+                return buildAction(me, ActionType.ALL_IN, valid, me.getStack(), round);
+            }
+            return buildAction(me, ActionType.CALL, valid, 0, round);
+        }
+        return null;
+    }
+
+    /** Tapis effectif (en BB) face au plus gros tapis encore dans la main. */
+    private static double shortestCoverBB(PokerGame g, Player me) {
+        int mine = g.getStartingStacks().getOrDefault(me, me.getStack()), biggest = 0;
+        for (Player p : IcmPlay.seated(g)) {
+            if (p != me && !p.isFolded()) biggest = Math.max(biggest, g.getStartingStacks().get(p));
+        }
+        return Math.min(mine, biggest) / (double) g.getBigBlind();
+    }
+
+    private Action foldOrCheck(Player me, List<ActionType> valid, BettingRound round) {
+        if (valid.contains(ActionType.CHECK)) return buildAction(me, ActionType.CHECK, valid, 0, round);
+        return buildAction(me, ActionType.FOLD, valid, 0, round);
     }
 
     //Estimation d'équité

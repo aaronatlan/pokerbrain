@@ -102,6 +102,23 @@ Three players left, two paid (65 % and 35 %), the third player has folded. Stack
 
 On an even bubble the big blind calls with half as many hands as in chips, and the small blind exploits it by shoving 80 % of hands. A big stack covering a short one shoves everything, while a short stack facing a big stack that covers it shoves far tighter, since losing ends its tournament but not the other player's. With two players and winner-take-all the model is linear in chips and the solver returns the chip EV equilibrium exactly, which a test checks; another test checks the ICM computation against an enumeration of every finishing order.
 
+## ICM bots in sit-and-gos
+
+In tournament mode the bots play every decision that puts their stack at risk under ICM. When everyone folds to the small blind with 15 big blinds or less, the two blinds play the ICM push/fold equilibrium for the actual stacks of the table. Facing a shove or a bet of at least a third of their stack, they compute the equity they need from the prize-pool share they keep after each outcome,
+
+$$e^* = \frac{U_{\text{fold}} - U_{\text{lose}}}{U_{\text{win}} - U_{\text{lose}}},$$
+
+and call only above it (preflop, their equity is taken against the shoving range of the equilibrium for that stack depth). Below 10 big blinds they open by shoving rather than with a small raise. Prizes already locked in by the players left are removed first, so a player who busts in the hand is worth zero.
+
+Measurement: 6-player sit-and-gos, 50 BB stacks, blinds up every 10 hands, three TAG bots playing under ICM against three plain TAG bots in alternate seats. Each deal is played twice with the groups swapped, 2000 pairs (4000 tournaments, 64 hands on average). Neutral share is 16.67 % of the prize pool per bot.
+
+| Group 1 | Group 1 share | Plain TAG share | Difference per bot |
+|---|---|---|---|
+| Same short-stack logic, valued in chips | 17.10 % | 16.23 % | +0.87 ± 0.27 points |
+| ICM | 17.64 % | 15.69 % | +1.94 ± 0.26 points |
+
+The first line is an ablation: the same rules with chip-EV utilities (winner-take-all ICM, which is linear in chips). Part of the gain comes from simply playing short stacks better, and ICM adds about one more point of prize pool per bot on top of it. The opponents are fixed rule-based bots, so these numbers measure the gain against them, not against strong players. Reproduce with `mvn -q compile exec:java -Dexec.mainClass=pokerbrain.lab.TournamentLab -Dexec.args="--pairs 2000"` (add `--chip-model` for the ablation).
+
 ## Performance
 
 JMH micro-benchmarks, Apple M5 Pro, JDK 21 (`mvn -Pbench verify`, results in `target/jmh.json`).

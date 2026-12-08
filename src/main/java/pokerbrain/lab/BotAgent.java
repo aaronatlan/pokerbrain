@@ -16,6 +16,10 @@ public final class BotAgent implements Agent {
         this.name = name;
     }
 
+    public Bot bot() {
+        return bot;
+    }
+
     @Override
     public String name() {
         return name;

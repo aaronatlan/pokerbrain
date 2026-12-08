@@ -11,6 +11,7 @@ import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
 import javafx.util.Duration;
 import pokerbrain.bot.Bot;
+import pokerbrain.bot.IcmContext;
 import pokerbrain.engine.PokerGame;
 import pokerbrain.model.core.Card;
 import pokerbrain.model.game.*;
@@ -113,6 +114,9 @@ public class GameController {
     /** Sit-and-go : les blindes suivent le calendrier du tournoi. */
     public void initTournament(List<Player> players, int heroIndex, List<Bot> gameBots, Tournament t) {
         this.tournament = t;
+        // En tournoi, les bots jouent les tapis en ICM (part du prize pool, pas jetons)
+        IcmContext icm = new IcmContext(() -> game, t);
+        for (Bot b : gameBots) b.setIcm(icm);
         initGame(players, heroIndex, gameBots, t.smallBlind(1), t.bigBlind(1));
     }
 
